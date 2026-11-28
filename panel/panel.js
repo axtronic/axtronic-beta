@@ -1940,7 +1940,7 @@ function gate(message,button) {
 }
 async function init() {
   if (!DEMO) {
-    const {createClient}=await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm');
+    const {createClient}=window.supabase; // panel/vendor/supabase-2.118.0.js (sin CDN: auditoría 2026-11-28)
     sb=createClient(URL_SB,CLAVE);
     const {data:{session}}=await sb.auth.getSession();
     if (!session) return gate('Solo para la cuenta de AXTRONIC.','<button class="primary" id="entrar">Entrar con Google</button>');
