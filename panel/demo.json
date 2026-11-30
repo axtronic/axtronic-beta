@@ -2366,6 +2366,72 @@
       ],
       "_al": "2026-11-20T20:30:00Z"
     },
+    "tareas.imagenes.actualizar": {
+      "ultima": {
+        "inicio": "2026-11-20T18:20:00Z",
+        "fin": "2026-11-20T19:42:00Z",
+        "estado": "sin_cupo",
+        "resumen": "Rehízo 6 fotos de gimnasio y 2 animaciones; se agotó el cupo de Gemini en u1 y u3.",
+        "solucionado": [
+          "face-pull: más distancia a la máquina (Meta AI)",
+          "pendlay-row: tronco paralelo al suelo",
+          "smith-hip-thrust: cadera arriba"
+        ],
+        "pendiente": [
+          "reverse-grip-pulldown: no salen las palmas hacia la cara (3 intentos)",
+          "58 fotos del estilo anterior por rehacer"
+        ],
+        "pr": "https://github.com/axtronic/axtronic/pull/96"
+      },
+      "siguiente": "2026-11-20T22:20:00Z",
+      "progreso": {
+        "hechas": 57,
+        "total": 118,
+        "unidad": "piezas"
+      },
+      "historial": [
+        {
+          "inicio": "2026-11-20T18:20:00Z",
+          "estado": "sin_cupo",
+          "resumen": "6 fotos, 2 animaciones"
+        },
+        {
+          "inicio": "2026-11-20T14:20:00Z",
+          "estado": "ok",
+          "resumen": "Inventario: 118 piezas por revisar"
+        }
+      ],
+      "_al": "2026-11-20T19:42:00Z"
+    },
+    "tareas.imagenes.auditar": {
+      "ultima": {
+        "inicio": "2026-11-20T14:50:00Z",
+        "fin": "2026-11-20T15:30:00Z",
+        "estado": "ok",
+        "resumen": "Revisó 51 fotos y 55 animaciones: 4 errores nuevos en la cola.",
+        "solucionado": [
+          "face-pull verificado tras la corrección"
+        ],
+        "pendiente": [
+          "cable-crunch: el cable sale de dos poleas (alta)",
+          "farmers-walk: pesas poco visibles en la animación (media)"
+        ]
+      },
+      "siguiente": "2026-11-21T02:50:00Z",
+      "progreso": {
+        "hechas": 106,
+        "total": 106,
+        "unidad": "piezas revisadas"
+      },
+      "historial": [
+        {
+          "inicio": "2026-11-20T14:50:00Z",
+          "estado": "ok",
+          "resumen": "4 errores nuevos"
+        }
+      ],
+      "_al": "2026-11-20T15:30:00Z"
+    },
     "apis.saldos": {
       "anthropic": {
         "fuente": "estimado",

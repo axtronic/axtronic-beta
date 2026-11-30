@@ -4,11 +4,12 @@ const CLAVE = 'sb_publishable_ctpCybT7Bxan6aEJhiKjPw_hyapptwg';
 const DEMO = new URLSearchParams(location.search).has('demo');
 const $ = selector => document.querySelector(selector);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
-const views = { hoy:'Hoy', decisiones:'Decidir', fabrica:'Fábrica', flujos:'Flujos', sesiones:'Sesiones', equipo:'Equipo', acceso:'Acceso', redes:'Redes', bugs:'Bugs', versiones:'Versiones', tienda:'Tienda', finanzas:'Finanzas', apis:'APIs' };
+const views = { hoy:'Hoy', decisiones:'Decidir', fabrica:'Fábrica', flujos:'Flujos', sesiones:'Sesiones', equipo:'Equipo', acceso:'Acceso', redes:'Redes', bugs:'Bugs', versiones:'Versiones', tienda:'Tienda', finanzas:'Finanzas', apis:'APIs', tareas:'Tareas' };
 const primaryViews = ['hoy','decisiones','fabrica','flujos','sesiones'];
 const moreViews = Object.keys(views).filter(key=>!primaryViews.includes(key));
 const paths = {
   finanzas:'M3 5h18v14H3z M3 9h18 M7 15h4',
+  tareas:'M12 3a9 9 0 1 0 .01 0z M12 7v5l3 2',
   apis:'M8 4H5v16h3 M16 4h3v16h-3 M10 9l-2 3 2 3 M14 9l2 3-2 3',
   sesiones:'M2 12h5l3-8 4 16 3-8h5',
   equipo:'M9 3h6v5H9z M12 8v5 M5 16v-3h14v3 M2 16h6v5H2z M16 16h6v5h-6z',
@@ -1283,6 +1284,32 @@ function apisView() {
   const s=apiSaldos();
   return `<div class="apis">${DEMO?'<div>'+chip('Datos de demostración','accent')+'</div>':''}<p class="note">Las sesiones de Claude Code de la fábrica usan el plan Max: no gastan créditos de API</p><div class="grid">${apiCard('anthropic',s?.anthropic)}${apiCard('elevenlabs',s?.elevenlabs)}${geminiCard(s?.gemini,data.consumo)}</div>${apiDaily(data.consumo)}${apiByJob(data.consumo)}</div>`;
 }
+// Tareas programadas de la PC (actualizar y auditar imágenes): cada ejecución escribe su clave en factory.ajustes.
+const scheduledTasks=[['tareas.imagenes.actualizar','Actualizar imágenes y animaciones','Rehace con Gemini y Meta AI cada foto y animación de ejercicio al estilo aprobado'],['tareas.imagenes.auditar','Auditar imágenes y animaciones','Revisa con ojo crítico cada pieza de la app y pasa los errores a la otra tarea']];
+const runStates={en_curso:['En curso ahora','accent'],ok:['Terminó bien','ok'],parcial:['Avanzó a medias','warn'],sin_cupo:['Sin cupo de IA','warn'],error:['Falló','danger'],omitida:['No hizo nada','muted'],completa:['Todo terminado','ok']};
+const runChip=s=>Object.hasOwn(runStates,s)?chip(...runStates[s]):chip(s||'sin estado');
+const list=(items,empty)=>Array.isArray(items)&&items.length?`<ul class="fin-list">${items.slice(0,12).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:`<p>${esc(empty)}</p>`;
+function scheduledCard([key,title,purpose]) {
+  const t=data.ajustes?.[key];
+  if(!t?.ultima) return panel(esc(title),`<p>${esc(purpose)}.</p><p>Todavía no ha corrido ninguna ejecución.</p>${t?.siguiente?`<dl class="api-facts"><dt>Primera ejecución</dt><dd>${esc(stamp(t.siguiente))}</dd></dl>`:''}`);
+  const u=t.ultima??{};
+  const p=t.progreso;
+  const pct=p&&Number(p.total)>0?Math.round(100*Number(p.hechas)/Number(p.total)):null;
+  const pr=typeof u.pr==='string'&&u.pr.startsWith('https://')?`<a href="${esc(u.pr)}" target="_blank" rel="noopener noreferrer">Ver PR ${icon('flecha')}</a>`:'';
+  const history=(Array.isArray(t.historial)?t.historial:[]).slice(0,10).map(h=>`<li>${esc(stamp(h.inicio))} · ${runChip(h.estado)} ${esc(h.resumen??'')}</li>`).join('');
+  return panel(esc(title),`<p>${esc(purpose)}.</p>
+    <dl class="api-facts"><dt>Última ejecución</dt><dd>${esc(stamp(u.inicio))} ${runChip(u.estado)}</dd>
+    <dt>Siguiente ejecución</dt><dd>${esc(t.siguiente?stamp(t.siguiente):'sin dato')}</dd>
+    ${p?`<dt>Avance</dt><dd>${esc(p.hechas)} de ${esc(p.total)} ${esc(p.unidad??'piezas')}${pct==null?'':` · ${pct} %`}</dd>`:''}</dl>
+    ${u.resumen?`<p>${esc(u.resumen)}</p>`:''}
+    <h3>Solucionado</h3>${list(u.solucionado,'Nada en esta ejecución.')}
+    <h3>Pendiente</h3>${list(u.pendiente,'Nada pendiente.')}
+    ${pr}${history?`<h3>Historial</h3><ul class="fin-list">${history}</ul>`:''}
+    <small class="fin-source">Fuente: la propia tarea al terminar · dato del ${esc(stamp(t._al))}</small>`);
+}
+function tasksView() {
+  return `<div class="apis">${DEMO?'<div>'+chip('Datos de demostración','accent')+'</div>':''}<p class="note">Tareas programadas en la PC: corren solo con la app de Claude abierta</p><div class="grid">${scheduledTasks.map(scheduledCard).join('')}</div></div>`;
+}
 function financeDetail(kind,key) {
   const s=financeSummary();
   if(!s) return;
@@ -1563,7 +1590,7 @@ document.addEventListener('input',e=>{
 });
 function draw() {
   const render = {hoy:()=>'<div class="hoy-top">'+attention()+pulse()+'</div>'+todayList()+kpis()+'<div class="grid">'+activity()+sessionSummary()+todayFlows()+funnel()+stuckCard()+storePath()+recommendations()+plant(true)+'</div>',
-    finanzas:finances,apis:apisView,equipo:teamView,sesiones:sessionsView,decisiones:decisions,acceso:accessView,fabrica:factory,flujos:flowsView,redes:social,versiones:versions,bugs,tienda:()=>'<section class="kpis">'+metricCard('acceso.grupo_miembros','En el grupo de Google','cuentas','Miembros hoy')+metricCard('play.verificadores_inscritos','Verificadores','tienda','Aceptaron en Play')+metricCard('play.instalaciones_28d','Instalaciones','instalacion','Play, últimos 28 días')+metricCard('play.dispositivos_activos','Dispositivos activos','ejercicio','Play, último mes')+'</section><div class="grid">'+storePath()+funnel()+'</div>'};
+    finanzas:finances,apis:apisView,tareas:tasksView,equipo:teamView,sesiones:sessionsView,decisiones:decisions,acceso:accessView,fabrica:factory,flujos:flowsView,redes:social,versiones:versions,bugs,tienda:()=>'<section class="kpis">'+metricCard('acceso.grupo_miembros','En el grupo de Google','cuentas','Miembros hoy')+metricCard('play.verificadores_inscritos','Verificadores','tienda','Aceptaron en Play')+metricCard('play.instalaciones_28d','Instalaciones','instalacion','Play, últimos 28 días')+metricCard('play.dispositivos_activos','Dispositivos activos','ejercicio','Play, último mes')+'</section><div class="grid">'+storePath()+funnel()+'</div>'};
   hideHelp();
   $('#buscar').hidden=false;
   $('#navegacion').hidden=false;
