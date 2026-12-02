@@ -124,5 +124,59 @@
     "calculo": "Encendido, el lanzador arranca una sesión por cada trabajo aprobado sin que pulses nada.",
     "fuente": "Ajuste «fabrica.auto» del registro.",
     "hacer": "Apágalo para frenar todo; las tareas aprobadas esperan «Ejecutar ahora»."
+  },
+  "videos.estimacion": {
+    "que": "Cuánto tarda un vídeo desde la idea hasta quedar programado.",
+    "calculo": "Mediana de los vídeos terminados: del primer al último evento de cada tarea. Sin vídeos terminados dice «Sin datos».",
+    "fuente": "Eventos de las tareas video-3d en el registro de la fábrica.",
+    "hacer": "Úsala para decidir si cabe otro vídeo hoy; con pocos vídeos es solo una referencia."
+  },
+  "videos.creditos": {
+    "que": "Créditos de ElevenLabs que quedan para la voz de los vídeos.",
+    "calculo": "Restantes sobre el total del plan; los vídeos que caben son los restantes entre unos 540 créditos por vídeo.",
+    "fuente": "Foto de saldos «apis.saldos» de la fábrica, con su fecha.",
+    "hacer": "Si caben pocos vídeos, espera a la renovación del plan antes de pedir más."
+  },
+  "videos.fase": {
+    "que": "El paso del vídeo que la fábrica está haciendo ahora.",
+    "calculo": "El primer paso del catálogo que aún no está hecho; el anillo cuenta los pasos hechos sobre el total.",
+    "fuente": "Eventos «paso» de la tarea.",
+    "hacer": "Si es un paso tuyo (guion o borrador), el vídeo espera: ve a Decidir."
+  },
+  "videos.pasos": {
+    "que": "Los diez pasos del vídeo y cuánto tardó cada uno.",
+    "calculo": "Tiempo entre los eventos «paso» del mismo paso; si tiene uno solo, desde el evento anterior. Un paso sin cerrar no tiene duración.",
+    "fuente": "Eventos «paso» de la tarea y catálogo trabajos.json.",
+    "hacer": "Busca el paso más largo: ahí está lo que conviene acortar."
+  },
+  "videos.compuertas": {
+    "que": "Revisiones automáticas del borrador antes de enseñártelo.",
+    "calculo": "Cada chip sale del último evento del paso «compuertas»: verde si pasó, rojo si falló, con su nota.",
+    "fuente": "Detalle «qa» del evento «paso» de compuertas.",
+    "hacer": "Con un chip en rojo, espera la corrección; si no corren todavía, el borrador aún no existe."
+  },
+  "videos.claude": {
+    "que": "Lo que cuesta usar Claude en cada vídeo.",
+    "calculo": "Las sesiones de la fábrica usan el plan, así que no suman gasto por vídeo.",
+    "fuente": "Tipo de trabajo video-3d (motor: plan).",
+    "hacer": "Nada: solo cuida que no se agote el límite de uso del plan."
+  },
+  "videos.render": {
+    "que": "Lo que cuesta renderizar el vídeo.",
+    "calculo": "El render corre en la PC con la GPU local: 0 USD por vídeo.",
+    "fuente": "Tipo de trabajo video-3d; no hay cobro externo.",
+    "hacer": "Nada, pero la PC debe quedar encendida mientras se renderiza."
+  },
+  "videos.reloj": {
+    "que": "Los vídeos terminados en los últimos 30 días.",
+    "calculo": "Tiempo de reloj: del primer al último evento. Créditos: consumo de ElevenLabs de la tarea. Publicación: si el paso «programar» quedó hecho.",
+    "fuente": "Eventos y consumo de la fábrica; solo cuenta lo que figura ahí.",
+    "hacer": "Un vídeo sin créditos o sin programar necesita revisar su tarea."
+  },
+  "videos.mediana": {
+    "que": "El tiempo típico de un vídeo frente a la meta de 90 minutos.",
+    "calculo": "Mediana del tiempo de reloj de los vídeos terminados; la marca amarilla es la meta.",
+    "fuente": "Eventos de las tareas video-3d terminadas.",
+    "hacer": "Por encima de la meta, mira en la ficha qué paso tarda más."
   }
 }

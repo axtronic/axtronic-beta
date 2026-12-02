@@ -2,6 +2,70 @@
   "ahora": "2026-11-20T20:30:00Z",
   "tareas": [
     {
+      "id": "3d000001-0000-4000-8000-000000000001",
+      "linea": "L2",
+      "origen": "peticion",
+      "estado": "en_curso",
+      "titulo": "¿Cuántas sentadillas a tu edad? (demostración)",
+      "severidad": null,
+      "pr": null,
+      "closed_at": null,
+      "segmento": "redes",
+      "ejecutar": false,
+      "trabajo": {
+        "tipo": "video-3d",
+        "ejercicio": "sentadilla"
+      },
+      "updated_at": "2026-11-20T20:10:00Z",
+      "paso": {
+        "paso": "animacion",
+        "estado": "en_curso"
+      }
+    },
+    {
+      "id": "3d000002-0000-4000-8000-000000000002",
+      "linea": "L2",
+      "origen": "peticion",
+      "estado": "en_curso",
+      "titulo": "Plancha alta vs plancha baja (demostración)",
+      "severidad": null,
+      "pr": null,
+      "closed_at": null,
+      "segmento": "redes",
+      "ejecutar": false,
+      "trabajo": {
+        "tipo": "video-3d",
+        "ejercicio": "plancha"
+      },
+      "updated_at": "2026-11-20T20:20:00Z",
+      "paso": {
+        "paso": "guion",
+        "estado": "esperando",
+        "nota": "Guion listo: léelo y dime si lo apruebo o lo cambio."
+      }
+    },
+    {
+      "id": "3d000003-0000-4000-8000-000000000003",
+      "linea": "L2",
+      "origen": "peticion",
+      "estado": "integrada",
+      "titulo": "Sentadilla en 8 niveles (demostración)",
+      "severidad": null,
+      "pr": null,
+      "closed_at": "2026-11-19T15:10:00Z",
+      "segmento": "redes",
+      "ejecutar": false,
+      "trabajo": {
+        "tipo": "video-3d",
+        "ejercicio": "sentadilla"
+      },
+      "updated_at": "2026-11-19T15:10:00Z",
+      "paso": {
+        "paso": "programar",
+        "estado": "hecho"
+      }
+    },
+    {
       "id": "da8c973b-0000-4000-8000-000000000001",
       "linea": "L2",
       "origen": "peticion",
@@ -1930,6 +1994,435 @@
           "relanzar": true
         }
       }
+    ],
+    "3d000001-0000-4000-8000-000000000001": [
+      {
+        "at": "2026-11-20T17:00:00Z",
+        "actor": "usuario",
+        "tipo": "propuesta",
+        "detalle": {}
+      },
+      {
+        "at": "2026-11-20T17:01:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "historia",
+          "estado": "en_curso"
+        }
+      },
+      {
+        "at": "2026-11-20T17:10:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "historia",
+          "estado": "hecho"
+        }
+      },
+      {
+        "at": "2026-11-20T17:10:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "guion",
+          "estado": "en_curso"
+        }
+      },
+      {
+        "at": "2026-11-20T17:11:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "guion",
+          "estado": "esperando",
+          "nota": "Guion listo para tu revisión."
+        }
+      },
+      {
+        "at": "2026-11-20T17:15:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "guion",
+          "estado": "hecho",
+          "nota": "Aprobado"
+        }
+      },
+      {
+        "at": "2026-11-20T17:15:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "voz",
+          "estado": "en_curso"
+        }
+      },
+      {
+        "at": "2026-11-20T17:17:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "voz",
+          "estado": "hecho"
+        }
+      },
+      {
+        "at": "2026-11-20T17:17:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "animacion",
+          "estado": "en_curso"
+        }
+      },
+      {
+        "at": "2026-11-20T17:36:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "compuertas",
+          "estado": "fallo",
+          "nota": "5 de 6 compuertas en verde",
+          "qa": [
+            {
+              "nombre": "Colisiones 0",
+              "ok": true,
+              "nota": ""
+            },
+            {
+              "nombre": "Logo de la app",
+              "ok": true,
+              "nota": ""
+            },
+            {
+              "nombre": "Contraste ≥ 4,5:1",
+              "ok": false,
+              "nota": "El rótulo de la escena 3 alcanza 3,8:1. Ajusta su contraste para aprobar el borrador."
+            },
+            {
+              "nombre": "Contador no tapa",
+              "ok": true,
+              "nota": ""
+            },
+            {
+              "nombre": "Sin cortes vacíos",
+              "ok": true,
+              "nota": ""
+            },
+            {
+              "nombre": "Determinismo",
+              "ok": true,
+              "nota": ""
+            }
+          ]
+        }
+      },
+      {
+        "at": "2026-11-20T17:37:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "animacion",
+          "estado": "en_curso",
+          "nota": "Corrigiendo el contraste del rótulo."
+        }
+      }
+    ],
+    "3d000002-0000-4000-8000-000000000002": [
+      {
+        "at": "2026-11-20T19:30:00Z",
+        "actor": "usuario",
+        "tipo": "propuesta",
+        "detalle": {}
+      },
+      {
+        "at": "2026-11-20T19:31:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "historia",
+          "estado": "en_curso"
+        }
+      },
+      {
+        "at": "2026-11-20T19:38:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "historia",
+          "estado": "hecho"
+        }
+      },
+      {
+        "at": "2026-11-20T19:38:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "guion",
+          "estado": "en_curso"
+        }
+      },
+      {
+        "at": "2026-11-20T19:42:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "guion",
+          "estado": "esperando",
+          "nota": "Guion listo: léelo y dime si lo apruebo o lo cambio."
+        }
+      }
+    ],
+    "3d000003-0000-4000-8000-000000000003": [
+      {
+        "at": "2026-11-19T14:00:00Z",
+        "actor": "usuario",
+        "tipo": "propuesta",
+        "detalle": {}
+      },
+      {
+        "at": "2026-11-19T14:01:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "historia",
+          "estado": "en_curso"
+        }
+      },
+      {
+        "at": "2026-11-19T14:10:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "historia",
+          "estado": "hecho"
+        }
+      },
+      {
+        "at": "2026-11-19T14:10:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "guion",
+          "estado": "en_curso"
+        }
+      },
+      {
+        "at": "2026-11-19T14:11:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "guion",
+          "estado": "esperando"
+        }
+      },
+      {
+        "at": "2026-11-19T14:14:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "guion",
+          "estado": "hecho",
+          "nota": "Aprobado"
+        }
+      },
+      {
+        "at": "2026-11-19T14:14:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "voz",
+          "estado": "en_curso"
+        }
+      },
+      {
+        "at": "2026-11-19T14:16:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "voz",
+          "estado": "hecho"
+        }
+      },
+      {
+        "at": "2026-11-19T14:16:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "animacion",
+          "estado": "en_curso"
+        }
+      },
+      {
+        "at": "2026-11-19T14:34:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "animacion",
+          "estado": "hecho"
+        }
+      },
+      {
+        "at": "2026-11-19T14:34:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "compuertas",
+          "estado": "en_curso"
+        }
+      },
+      {
+        "at": "2026-11-19T14:35:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "compuertas",
+          "estado": "hecho",
+          "nota": "6 de 6 compuertas en verde",
+          "qa": [
+            {
+              "nombre": "Colisiones 0",
+              "ok": true,
+              "nota": ""
+            },
+            {
+              "nombre": "Logo de la app",
+              "ok": true,
+              "nota": ""
+            },
+            {
+              "nombre": "Contraste ≥ 4,5:1",
+              "ok": true,
+              "nota": ""
+            },
+            {
+              "nombre": "Contador no tapa",
+              "ok": true,
+              "nota": ""
+            },
+            {
+              "nombre": "Sin cortes vacíos",
+              "ok": true,
+              "nota": ""
+            },
+            {
+              "nombre": "Determinismo",
+              "ok": true,
+              "nota": ""
+            }
+          ]
+        }
+      },
+      {
+        "at": "2026-11-19T14:35:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "borrador",
+          "estado": "en_curso"
+        }
+      },
+      {
+        "at": "2026-11-19T14:36:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "borrador",
+          "estado": "esperando"
+        }
+      },
+      {
+        "at": "2026-11-19T14:41:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "borrador",
+          "estado": "hecho",
+          "nota": "Aprobado"
+        }
+      },
+      {
+        "at": "2026-11-19T14:41:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "render",
+          "estado": "en_curso"
+        }
+      },
+      {
+        "at": "2026-11-19T14:49:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "render",
+          "estado": "hecho"
+        }
+      },
+      {
+        "at": "2026-11-19T14:49:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "sonido",
+          "estado": "en_curso"
+        }
+      },
+      {
+        "at": "2026-11-19T14:50:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "sonido",
+          "estado": "hecho"
+        }
+      },
+      {
+        "at": "2026-11-19T14:50:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "portada",
+          "estado": "en_curso"
+        }
+      },
+      {
+        "at": "2026-11-19T14:53:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "portada",
+          "estado": "hecho"
+        }
+      },
+      {
+        "at": "2026-11-19T14:53:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "programar",
+          "estado": "en_curso"
+        }
+      },
+      {
+        "at": "2026-11-19T15:09:00Z",
+        "actor": "fabrica",
+        "tipo": "paso",
+        "detalle": {
+          "paso": "programar",
+          "estado": "hecho",
+          "nota": "Programado en las 5 redes."
+        }
+      },
+      {
+        "at": "2026-11-19T15:10:00Z",
+        "actor": "usuario",
+        "tipo": "estado",
+        "detalle": {
+          "estado": "integrada"
+        }
+      }
     ]
   },
   "ajustes": {
@@ -2450,11 +2943,11 @@
         "nota": "Datos de demostración."
       },
       "elevenlabs": {
-        "fuente": "sin_dato",
-        "fecha": null,
-        "saldo": null,
-        "limite": null,
-        "usado": null,
+        "fuente": "api",
+        "fecha": "2026-11-20T08:00:00Z",
+        "saldo": 4600,
+        "limite": 40000,
+        "usado": 35400,
         "unidad": "caracteres",
         "ritmo": null,
         "dias_con_dato": null,
@@ -2462,7 +2955,7 @@
         "dias": null,
         "antes_de_vencer": null,
         "sobrante_al_vencer": null,
-        "renueva": null,
+        "renueva": "2026-12-05",
         "alerta": false,
         "nota": "Datos de demostración."
       },
@@ -2865,6 +3358,20 @@
         "proveedor": "gemini",
         "unidad": "videos",
         "cantidad": 1,
+        "usd": null
+      },
+      {
+        "task_id": "3d000001-0000-4000-8000-000000000001",
+        "proveedor": "elevenlabs",
+        "unidad": "caracteres",
+        "cantidad": 540,
+        "usd": null
+      },
+      {
+        "task_id": "3d000003-0000-4000-8000-000000000003",
+        "proveedor": "elevenlabs",
+        "unidad": "caracteres",
+        "cantidad": 512,
         "usd": null
       }
     ],

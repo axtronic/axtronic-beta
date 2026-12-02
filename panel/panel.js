@@ -1,10 +1,12 @@
-/* global window, navigator, URLSearchParams, location, document, matchMedia, clearTimeout, setTimeout, performance, requestAnimationFrame, fetch, history, scrollTo, setInterval */
+/* global window, navigator, URL, URLSearchParams, location, document, matchMedia, clearTimeout, setTimeout, performance, requestAnimationFrame, fetch, history, scrollTo, setInterval */
 const URL_SB = 'https://eqdjmaarjfsdfomkducz.supabase.co';
 const CLAVE = 'sb_publishable_ctpCybT7Bxan6aEJhiKjPw_hyapptwg';
 const DEMO = new URLSearchParams(location.search).has('demo');
+// Funciones puras de la vista Vídeos; lleva la misma ?v= que panel.js para no mezclar versiones en caché.
+const V = await import('./videos.js' + new URL(import.meta.url).search);
 const $ = selector => document.querySelector(selector);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
-const views = { hoy:'Hoy', decisiones:'Decidir', fabrica:'Fábrica', flujos:'Flujos', sesiones:'Sesiones', equipo:'Equipo', acceso:'Acceso', redes:'Redes', bugs:'Bugs', versiones:'Versiones', tienda:'Tienda', finanzas:'Finanzas', apis:'APIs', tareas:'Tareas' };
+const views = { hoy:'Hoy', decisiones:'Decidir', fabrica:'Fábrica', flujos:'Flujos', sesiones:'Sesiones', equipo:'Equipo', acceso:'Acceso', redes:'Redes', videos:'Vídeos', bugs:'Bugs', versiones:'Versiones', tienda:'Tienda', finanzas:'Finanzas', apis:'APIs', tareas:'Tareas' };
 const primaryViews = ['hoy','decisiones','fabrica','flujos','sesiones'];
 const moreViews = Object.keys(views).filter(key=>!primaryViews.includes(key));
 const paths = {
@@ -32,6 +34,7 @@ const paths = {
   crash:'M12 3l10 18H2z M12 9v5 M12 17v1',
   redes:'M3 9l14-5v16L3 15z M5 16l2 5h3l-2-5 M20 8l2-1 M20 14l2 1',
   versiones:'M3 7l9-5 9 5-9 5z M3 12l9 5 9-5 M3 17l9 5 9-5',
+  videos:'M3 5h18v14H3z M10 9l5 3-5 3z',
   mas:'M4 12h2 M11 12h2 M18 12h2',
   instagram:'M3 7h4l2-3h6l2 3h4v13H3z M15 13a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
   facebook:'M3 6h12v8H8l-4 3v-3H3z M16 10h5v9h-2v2l-4-2h-5v-3',
@@ -1207,6 +1210,9 @@ function financeProgress(s) {
   return panel('¿Cuánto falta?'+info('fin.equilibrio'),source(s)+`<div class="fin-pair"><div><div id="fin-meter">${dial}</div>${steps}</div><div><h3>Calculadora${info('fin.calculadora')}</h3>${calc}</div></div>`);
 }
 document.addEventListener('change',e=>{
+  if(e.target.id==='vid-ejercicio' && videoExercises.includes(e.target.value)) videoForm.ejercicio=e.target.value;
+  if(e.target.id==='vid-guion') videoForm.guion=e.target.checked;
+  if(e.target.id==='vid-borrador') videoForm.borrador=e.target.checked;
   if(!['fin-plan','fin-fee'].includes(e.target.id)) return;
   const s=financeSummary();
   const rows=s.equilibrio.filter(r=>r.plan===$('#fin-plan').value);
@@ -1309,6 +1315,111 @@ function scheduledCard([key,title,purpose]) {
 }
 function tasksView() {
   return `<div class="apis">${DEMO?'<div>'+chip('Datos de demostración','accent')+'</div>':''}<p class="note">Tareas programadas en la PC: corren solo con la app de Claude abierta</p><div class="grid">${scheduledTasks.map(scheduledCard).join('')}</div></div>`;
+}
+// ---- Vista «Vídeos» (tipo de trabajo video-3d). Las cuentas puras están en videos.js; aquí solo se pinta. ----
+const videoExercises=['lagartija','sentadilla','plancha','abdominal','salto'];
+const videoForm={idea:'',ejercicio:'lagartija',guion:true,borrador:true};
+let videoTab='estudio', videoSel=null;
+const videoDetails=new Map(), videoFetching=new Set();
+const videoDef=()=>jobOf(V.TIPO);
+const videoTasks=()=>data.tareas.filter(V.esVideo);
+const videoKey=t=>t.updated_at+'|'+(t.closed_at??'');
+const videoDetail=t=>{ const c=videoDetails.get(t.id); return c && c.key===videoKey(t) && c.task ? c.task : null; };
+const videoEvents=t=>videoDetail(t)?.eventos ?? null;
+const mins=n=>n==null?'sin dato':n+' min';
+// El resumen no trae los eventos: se piden por tarea (una vez por cambio) y se repinta al llegar.
+async function loadVideoDetails() {
+  const todo=videoTasks().filter(t=>videoDetails.get(t.id)?.key!==videoKey(t) && !videoFetching.has(t.id));
+  if(!todo.length) return;
+  let got=0;
+  await Promise.all(todo.map(async t=>{
+    videoFetching.add(t.id);
+    try {
+      let task;
+      if(DEMO) task={...t,eventos:data.eventos_demo?.[t.id] ?? [],...data.detalle_demo?.[t.id]};
+      else {
+        const result=await sb.rpc('panel',{p_op:'tarea',p_args:{id:t.id}});
+        if(result.error) throw Error(result.error.message);
+        task=result.data;
+      }
+      videoDetails.set(t.id,{key:videoKey(t),task:task?.id?task:null});
+      got++;
+    } catch { videoDetails.set(t.id,{key:videoKey(t),task:null}); }
+    finally { videoFetching.delete(t.id); }
+  }));
+  if(got && view==='videos' && !busy) refreshView();
+}
+function videoTabs() {
+  const tabs=[['estudio','Estudio'],['ficha','Ficha'],['gasto','Gasto y cupo']];
+  return `<div class="flow-tabs vid-tabs" role="group" aria-label="Secciones de Vídeos">${tabs.map(([k,l])=>`<button data-video-tab="${k}" aria-pressed="${videoTab===k}">${l}</button>`).join('')}</div>`;
+}
+function videoRing(pct) {
+  return `<svg class="vid-ring" viewBox="0 0 80 80" role="img" aria-label="${pct} % de los pasos hechos"><circle cx="40" cy="40" r="34" pathLength="100"/><circle cx="40" cy="40" r="34" pathLength="100" stroke-dasharray="${pct} 100"/><text x="40" y="45" text-anchor="middle">${pct} %</text></svg>`;
+}
+function videoDoneMinutes() {
+  return videoTasks().filter(V.terminado).map(t=>({t,min:V.minutosReloj(videoEvents(t))}));
+}
+function videoStudio() {
+  const f=videoForm, med=V.mediana(videoDoneMinutes().map(x=>x.min)), cr=V.creditos(apiSaldos());
+  const open=videoTasks().filter(t=>!V.terminado(t)), def=videoDef();
+  const options=videoExercises.map(k=>`<option value="${k}" ${f.ejercicio===k?'selected':''}>${k[0].toUpperCase()+k.slice(1)}</option>`).join('');
+  const form=panel('¿Qué vídeo hacemos hoy?',`<label for="vid-idea">La idea, en pocas palabras</label><textarea id="vid-idea" rows="3" maxlength="200" placeholder="Escribe una idea para el vídeo…">\n${esc(f.idea)}</textarea>
+    <div class="vid-selects"><div><label for="vid-formato">Formato</label><select id="vid-formato"><option>Edades 3D</option></select></div><div><label for="vid-ejercicio">Ejercicio</label><select id="vid-ejercicio">${options}</select></div></div>
+    <label class="vid-toggle"><input type="checkbox" id="vid-guion" ${f.guion?'checked':''}> Revisar el guion antes del vídeo</label>
+    <label class="vid-toggle"><input type="checkbox" id="vid-borrador" ${f.borrador?'checked':''}> Revisar el borrador antes del render final</label>`,'vid-form');
+  const measured=videoDoneMinutes().filter(x=>x.min!=null).length;
+  const estimate=panel('Estimación'+info('videos.estimacion'),`<strong class="big">${med==null?'Sin datos':'≈ '+esc(med)+' <small>min</small>'}</strong><small>${med==null?'Aún no hay vídeos terminados con eventos.':'Mediana de la idea al vídeo programado, de '+measured+' vídeos terminados.'}</small>
+    <p><b>0 USD nuevos</b><br><small>Claude va por el plan y el render es local.</small></p>
+    <p><b>ElevenLabs${cr?` · ${esc(cr.restantes.toLocaleString('es-MX'))} créditos`:''}</b><br><small>${cr?`Caben ${esc(cr.videos)} vídeos a ~${V.CREDITOS_POR_VIDEO} créditos cada uno`:'Sin dato del saldo todavía'}</small></p>
+    <button class="primary" data-op="video">Generar vídeo ${icon('flecha')}</button>`,'vid-estimate');
+  const cards=open.map(t=>{
+    const p=V.progresoRapido(def,t.paso), wait=V.esperaRevision(t.paso);
+    return `<button class="vid-card" data-video-pick="${esc(t.id)}"><small>${esc(t.trabajo?.ejercicio||'vídeo 3d')}</small><b>${esc(cleanTitle(t.titulo))}</b>${wait?chip('Esperando tu revisión del '+(t.paso.paso==='guion'?'guion':'borrador'),'warn'):`<span class="accent">${esc(p.actual?.nombre||'Sin pasos todavía')}</span><span class="api-bar"><i style="--width:${p.pct}%"></i><small>${p.pct} %</small></span>`}</button>`;
+  }).join('');
+  return `<div class="vid-top">${form}${estimate}</div><h2 class="vid-h">En marcha <small>${open.length}</small></h2>${open.length?`<div class="vid-cards">${cards}</div>`:'<p class="module">No hay vídeos en marcha. Pide uno arriba.</p>'}`;
+}
+function fichaVideo(task,events) {
+  const def=videoDef();
+  if(!def) return '';
+  const p=events?V.progreso(def,events):V.progresoRapido(def,task.paso);
+  const d=events?V.duraciones(events):new Map();
+  const max=Math.max(1,...[...d.values()].map(x=>x.min??0));
+  const rows=def.pasos.map(s=>{
+    const x=d.get(s.id), st=Object.hasOwn(stepNames,x?.estado)?x.estado:(!events && task.paso?.paso===s.id && Object.hasOwn(stepNames,task.paso.estado)?task.paso.estado:'pendiente');
+    return `<li class="vid-step ${stepTones[st]}"><span>${esc(s.nombre)}</span><i style="--width:${x?.min!=null?Math.max(4,100*x.min/max):st==='hecho'?4:0}%"></i><b>${x?.min!=null?esc(x.min)+' min':esc(stepNames[st])}</b>${x?.nota?`<small>${esc(x.nota)}</small>`:''}</li>`;
+  }).join('');
+  const gates=events?V.compuertas(events):null;
+  const gateBody=gates?`<div class="actions vid-gates">${gates.items.map(g=>chip((g.ok?'✓ ':'× ')+g.nombre,g.ok?'ok':'bad')).join('')}</div>${gates.items.filter(g=>!g.ok&&g.nota).map(g=>`<p>${esc(g.nota)}</p>`).join('')}`:`<p>${events?'Aún no corren.':'Cargando…'}</p>`;
+  const wait=V.esperaRevision(task.paso);
+  const review=wait?`<section class="module vid-review"><h3>Te toca revisar el ${task.paso.paso==='guion'?'guion':'borrador'}</h3><p>${esc(task.paso.nota||'La fábrica espera tu revisión para seguir.')}</p><div class="actions">${go('decisiones','Ir a Decidir')}</div></section>`:'';
+  return `<div class="vid-ficha"><section class="module vid-phase">${videoRing(p.pct)}<div><small>Fase actual${info('videos.fase')}</small><h3>${esc(p.actual?.nombre||(p.hechos===p.total?'Terminado':'Sin pasos todavía'))}</h3><small>${p.hechos} de ${p.total} pasos hechos</small></div></section>${review}
+    <section class="module"><h3>Pasos${info('videos.pasos')}</h3><ol class="vid-steps">${rows}</ol></section>
+    <section class="module"><h3>Compuertas automáticas${info('videos.compuertas')} ${gates?`<small>${gates.ok} / ${gates.total}</small>`:''}</h3>${gateBody}</section></div>`;
+}
+function videoFichaTab() {
+  const list=videoTasks();
+  const t=list.find(x=>x.id===videoSel) ?? list.find(x=>!V.terminado(x)) ?? list[0];
+  if(!t) return '<p class="module">Todavía no hay vídeos. Pide el primero en Estudio.</p>';
+  const ev=videoEvents(t);
+  return `<div class="vid-head"><div><h2>${esc(cleanTitle(t.titulo))}</h2><small>${esc(t.trabajo?.ejercicio||'')} · ${esc(t.estado)}</small></div><button data-video-tab="estudio">← Volver al estudio</button></div>${list.length>1?`<div class="actions vid-pick" role="group" aria-label="Elegir vídeo">${list.map(x=>`<button data-video-pick="${esc(x.id)}" aria-pressed="${x.id===t.id}">${esc(cleanTitle(x.titulo))}</button>`).join('')}</div>`:''}${fichaVideo(t,ev)}<div class="actions">${detailButton('task',t.id,'Abrir la tarea y su historial','')}</div>`;
+}
+function videoSpend() {
+  const cr=V.creditos(apiSaldos()), done=videoDoneMinutes(), med=V.mediana(done.map(x=>x.min));
+  const credits=panel('Créditos de ElevenLabs'+info('videos.creditos'),cr?`<strong class="big">${esc(cr.restantes.toLocaleString('es-MX'))}${cr.limite?` <small>/ ${esc(cr.limite.toLocaleString('es-MX'))}</small>`:''}</strong>${cr.limite?`<span class="api-bar"><i style="--width:${cr.pct}%"></i></span><small>${esc(Math.round(cr.pct))} % disponible · caben ${esc(cr.videos)} vídeos</small>`:`<small>Sin el total del plan · caben ${esc(cr.videos)} vídeos</small>`}`:'<p>Sin dato del saldo todavía.</p>','vid-spend');
+  const claude=panel('Uso de Claude'+info('videos.claude'),'<strong class="big">Plan <small>incluido</small></strong><p>Historia, fuentes y guion.<br>Sin costo por vídeo.</p>','vid-spend');
+  const render=panel('Render local'+info('videos.render'),'<strong class="big">0 <small>USD</small></strong><p>Se renderiza en la PC.<br>Sin cargo por vídeo.</p>','vid-spend');
+  const rows=done.map(({t,min})=>{
+    const c=V.creditosDe(data.consumo,t.id), prog=videoEvents(t)&&V.duraciones(videoEvents(t)).get('programar');
+    return `<tr><td>${detailButton('task',t.id,cleanTitle(t.titulo))}</td><td>${esc(videoEvents(t)?mins(min):'…')}</td><td>${c==null?'sin dato':esc(c.toLocaleString('es-MX'))}</td><td>${prog?.estado==='hecho'?chip('Programado','ok'):chip('Sin programar','muted')}</td></tr>`;
+  }).join('');
+  const table=panel('Vídeos terminados · 30 días'+info('videos.reloj'),done.length?`<table><caption>${done.length} ${done.length===1?'producción':'producciones'}</caption><thead><tr><th>Vídeo</th><th>Tiempo de reloj</th><th>Créditos</th><th>Publicación</th></tr></thead><tbody>${rows}</tbody></table><small class="fin-source">Fuente: eventos y consumo de la fábrica · corte ${esc(stamp(data.ahora))}</small>`:'<p>Aún no hay vídeos terminados.</p>');
+  const scale=Math.max(120,Math.ceil(((med??0)*1.3)/30)*30);
+  const goal=panel('Mediana de tiempo'+info('videos.mediana'),med==null?'<p>Sin vídeos terminados con eventos todavía.</p>':`<strong class="big">${esc(med)} <small>min de mediana</small></strong><small>De la idea al vídeo programado</small><div class="vid-goal"><i style="--width:${100*med/scale}%"></i><u style="left:${100*V.META_MIN/scale}%"></u></div><p class="${med<=V.META_MIN?'ok':'warn'}">${esc(Math.abs(V.META_MIN-med))} min ${med<=V.META_MIN?'por debajo':'por encima'} de la meta de ${V.META_MIN} min</p><small>0 min · la marca amarilla es la meta · ${scale} min</small>`);
+  return `<div class="vid-spendgrid">${credits}${claude}${render}</div>${table}${goal}`;
+}
+function videosView() {
+  if(!videoDef()) return '<p class="module">Falta el tipo de trabajo video-3d en trabajos.json.</p>';
+  return `${DEMO?'<div>'+chip('Datos de demostración','accent')+'</div>':''}${videoTabs()}${videoTab==='ficha'?videoFichaTab():videoTab==='gasto'?videoSpend():videoStudio()}`;
 }
 function financeDetail(kind,key) {
   const s=financeSummary();
@@ -1480,7 +1591,7 @@ async function openDetail(kind,key) {
       if(!task?.id) throw Error('No se encontró la tarea.');
       task={...data.tareas.find(t=>t.id===key),...task};
       const events=[...(task.eventos??[])].sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
-      showDetail(task.titulo,taskCard(task,true,true)+jobLadder(task.evidencia?.trabajo ?? task.trabajo,events)+(task.evidencia?.trabajo||task.trabajo||task.consumo?taskUsage(task.consumo):'')+`<h3>Historial</h3><ol class="events">${events.map(e=>`<li><small>${esc(stamp(e.at))}</small><b>${esc(e.actor)} · ${esc(e.tipo)}</b><p class="lines">${esc(typeof e.detalle==='object' && e.detalle!==null?JSON.stringify(e.detalle):e.detalle)}</p></li>`).join('')}</ol>${events.length?'':'<p>Sin eventos registrados.</p>'}`);
+      showDetail(task.titulo,taskCard(task,true,true)+(V.esVideo(task)?fichaVideo(task,events):jobLadder(task.evidencia?.trabajo ?? task.trabajo,events))+(task.evidencia?.trabajo||task.trabajo||task.consumo?taskUsage(task.consumo):'')+`<h3>Historial</h3><ol class="events">${events.map(e=>`<li><small>${esc(stamp(e.at))}</small><b>${esc(e.actor)} · ${esc(e.tipo)}</b><p class="lines">${esc(typeof e.detalle==='object' && e.detalle!==null?JSON.stringify(e.detalle):e.detalle)}</p></li>`).join('')}</ol>${events.length?'':'<p>Sin eventos registrados.</p>'}`);
     } catch(err) { if(generation===detailGeneration) showDetail('Detalle de tarea','<p>'+esc(err.message)+'</p>'+detailButton('task',key,'Reintentar')); }
     return;
   }
@@ -1586,17 +1697,19 @@ document.addEventListener('change',e=>{
 document.addEventListener('input',e=>{
   if(e.target.id==='instruction') $('#instruction-count').textContent=e.target.value.length+'/2000';
   if(e.target.id==='respuesta-doc') responseCount();
+  if(e.target.id==='vid-idea') videoForm.idea=e.target.value;
   if(e.target.id==='consulta') $('#resultados').innerHTML=searchResults(e.target.value);
 });
 function draw() {
   const render = {hoy:()=>'<div class="hoy-top">'+attention()+pulse()+'</div>'+todayList()+kpis()+'<div class="grid">'+activity()+sessionSummary()+todayFlows()+funnel()+stuckCard()+storePath()+recommendations()+plant(true)+'</div>',
-    finanzas:finances,apis:apisView,tareas:tasksView,equipo:teamView,sesiones:sessionsView,decisiones:decisions,acceso:accessView,fabrica:factory,flujos:flowsView,redes:social,versiones:versions,bugs,tienda:()=>'<section class="kpis">'+metricCard('acceso.grupo_miembros','En el grupo de Google','cuentas','Miembros hoy')+metricCard('play.verificadores_inscritos','Verificadores','tienda','Aceptaron en Play')+metricCard('play.instalaciones_28d','Instalaciones','instalacion','Play, últimos 28 días')+metricCard('play.dispositivos_activos','Dispositivos activos','ejercicio','Play, último mes')+'</section><div class="grid">'+storePath()+funnel()+'</div>'};
+    finanzas:finances,apis:apisView,videos:videosView,tareas:tasksView,equipo:teamView,sesiones:sessionsView,decisiones:decisions,acceso:accessView,fabrica:factory,flujos:flowsView,redes:social,versiones:versions,bugs,tienda:()=>'<section class="kpis">'+metricCard('acceso.grupo_miembros','En el grupo de Google','cuentas','Miembros hoy')+metricCard('play.verificadores_inscritos','Verificadores','tienda','Aceptaron en Play')+metricCard('play.instalaciones_28d','Instalaciones','instalacion','Play, últimos 28 días')+metricCard('play.dispositivos_activos','Dispositivos activos','ejercicio','Play, último mes')+'</section><div class="grid">'+storePath()+funnel()+'</div>'};
   hideHelp();
   $('#buscar').hidden=false;
   $('#navegacion').hidden=false;
   $('#navegacion').innerHTML=Object.entries(views).map(([k,label])=>`${k==='hoy'?'<span class="nav-label">Decidir</span>':k==='fabrica'?'<span class="nav-label">Operación</span>':''}<button class="${moreViews.includes(k)?'secondary-nav':''}" data-ir="${k}" ${view===k?'aria-current="page"':''}>${icon(k)}${label}</button>`).join('')+`<button class="more" data-detail="more" aria-haspopup="dialog" ${moreViews.includes(view)?'aria-current="true"':''}>${icon('mas')}Más</button>`;
   $('#titulo').textContent=view==='hoy'?'Vista general':views[view];
   $('#app').innerHTML=render[view]();
+  if(view==='videos') loadVideoDetails();
   if (!reduced.matches && !document.hidden) {
     const nodes=[...document.querySelectorAll('[data-count]')];
     const start=performance.now();
@@ -1809,6 +1922,12 @@ document.addEventListener('click',async e=>{
   if (!b) return;
   if (b.id==='cerrar' || b.hasAttribute('data-close')) return closeDetail();
   if (busy) return;
+  if(b.dataset.videoTab || b.dataset.videoPick) {
+    if(b.dataset.videoPick) videoSel=b.dataset.videoPick;
+    videoTab=b.dataset.videoTab || 'ficha';
+    refreshView();
+    return;
+  }
   if(b.dataset.section) {
     for(const control of drawer.querySelectorAll('[data-section]')) {
       const selected=control===b;
@@ -1879,6 +1998,13 @@ document.addEventListener('click',async e=>{
     case 'segmentar': args={id,segmento:$('#segmento-tarea').value}; if(!segmentKeys.includes(args.segmento)) return; break;
     case 'responder_documento': args={clave:documentDraft.key,respuesta:$('#respuesta-doc').value}; break;
     case 'pausar': args={activa:b.dataset.active==='true'}; break;
+    case 'video': {
+      const idea=videoForm.idea.trim();
+      if(idea.length<3) { $('#vid-idea')?.focus(); return notice('Escribe la idea del vídeo.'); }
+      if(!videoExercises.includes(videoForm.ejercicio)) return notice('Elige un ejercicio de la lista.');
+      args={titulo:V.pedido({idea,formato:'edades-3d',ejercicio:videoForm.ejercicio,revisarGuion:videoForm.guion,revisarBorrador:videoForm.borrador}),trabajo:{tipo:V.TIPO,ejercicio:videoForm.ejercicio}};
+      break;
+    }
     case 'nueva': {
       const titulo=$('#nueva').value.trim();
       if (titulo.length<3) return notice('Escribe qué quieres cambiar.');
@@ -1917,7 +2043,7 @@ document.addEventListener('click',async e=>{
     } else if(demoFinanceReply) demoFinanceDocument={...args,respondido:new Date().toISOString()};
     else if(DEMO) demoSessionOp(op,args,sessionId);
     else {
-      const {error}=await sb.rpc('panel',{p_op:op==='nueva'?'proponer':op==='auto'?'ajuste_fabrica_auto':op,p_args:args});
+      const {error}=await sb.rpc('panel',{p_op:op==='nueva'||op==='video'?'proponer':op==='auto'?'ajuste_fabrica_auto':op,p_args:args});
       if (error) throw Error(error.message);
     }
     if(sessionId) {
@@ -1952,11 +2078,12 @@ document.addEventListener('click',async e=>{
     const keepPerson=op==='grupo' && drawer.open && b.isConnected;
     if(!keepPerson) closeDetail();
     if(op==='mover') await travel(id,a);
+    if(op==='video') videoForm.idea='';
     if(op==='nueva' && $('#nueva')?.value.trim()===args.titulo) { $('#nueva').value=''; if($('#tipo-trabajo')) { $('#tipo-trabajo').value=''; $('#campo-ejercicio').hidden=true; } }
     if(op==='decidir' && document.getElementById('c-'+id)?.value===args.comentario) document.getElementById('c-'+id).value='';
     await load();
     if(keepPerson && drawer.open && b.isConnected) await openDetail('person',id);
-    notice(demoDecision?'Decisión actualizada en la demostración.':op==='auto'?(args.activa?'Trabajos automáticos encendidos.':'Trabajos automáticos apagados.'):op==='ejecutar'?'Pedido enviado. La PC arranca la sesión en uno o dos minutos.':'Cambio guardado.');
+    notice(demoDecision?'Decisión actualizada en la demostración.':op==='auto'?(args.activa?'Trabajos automáticos encendidos.':'Trabajos automáticos apagados.'):op==='video'?'Vídeo pedido: sale en «En marcha» cuando la fábrica lo toma.':op==='ejecutar'?'Pedido enviado. La PC arranca la sesión en uno o dos minutos.':'Cambio guardado.');
   } catch (error) { notice(error.message); }
   finally { busy=false; b.disabled=false; }
 });

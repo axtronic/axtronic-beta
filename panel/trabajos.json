@@ -104,5 +104,26 @@
       { "id": "qa", "nombre": "QA frente a la referencia" },
       { "id": "pr", "nombre": "PR en borrador" }
     ]
+  },
+  "video-3d": {
+    "nombre": "Vídeo 3D del personaje",
+    "skill": "producir-video-3d-personaje",
+    "chrome": true,
+    "gemini": null,
+    "motor": "plan",
+    "modelo": "sonnet",
+    "params": ["ejercicio"],
+    "pasos": [
+      { "id": "historia", "nombre": "Historia y fuentes" },
+      { "id": "guion", "nombre": "Guion: tu revisión" },
+      { "id": "voz", "nombre": "Voz ElevenLabs" },
+      { "id": "animacion", "nombre": "Animación y borrador 540" },
+      { "id": "compuertas", "nombre": "Compuertas automáticas" },
+      { "id": "borrador", "nombre": "Borrador: tu revisión" },
+      { "id": "render", "nombre": "Render final" },
+      { "id": "sonido", "nombre": "Sonido" },
+      { "id": "portada", "nombre": "Portada" },
+      { "id": "programar", "nombre": "Programar en 5 redes" }
+    ]
   }
 }
