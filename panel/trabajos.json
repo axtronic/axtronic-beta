@@ -111,19 +111,22 @@
     "chrome": true,
     "gemini": null,
     "motor": "plan",
-    "modelo": "sonnet",
-    "params": ["ejercicio"],
+    "modelo": "opus",
+    "params": ["pieza"],
+    "carpetas": ["C:/dev/AXTRONIC/motion3d", "C:/dev/AXTRONIC/docs/publicacion", "C:/dev/AXTRONIC/herramientas"],
     "pasos": [
-      { "id": "historia", "nombre": "Historia y fuentes" },
-      { "id": "guion", "nombre": "Guion: tu revisión" },
-      { "id": "voz", "nombre": "Voz ElevenLabs" },
-      { "id": "animacion", "nombre": "Animación y borrador 540" },
-      { "id": "compuertas", "nombre": "Compuertas automáticas" },
-      { "id": "borrador", "nombre": "Borrador: tu revisión" },
-      { "id": "render", "nombre": "Render final" },
-      { "id": "sonido", "nombre": "Sonido" },
-      { "id": "portada", "nombre": "Portada" },
-      { "id": "programar", "nombre": "Programar en 5 redes" }
+      { "id": "referencia", "nombre": "Referencia: top 5 y elección", "minutos": 20 },
+      { "id": "historia", "nombre": "Historia y fuentes", "minutos": 15 },
+      { "id": "guion", "nombre": "Guion con las IA de redes", "minutos": 30 },
+      { "id": "voz", "nombre": "Voz ElevenLabs", "minutos": 15 },
+      { "id": "animacion", "nombre": "Animación y borrador 540", "minutos": 60 },
+      { "id": "compuertas", "nombre": "Compuertas automáticas", "minutos": 15 },
+      { "id": "revision", "nombre": "Revisión estricta cuadro a cuadro", "minutos": 45 },
+      { "id": "borrador", "nombre": "Borrador: tu revisión", "minutos": 0 },
+      { "id": "render", "nombre": "Render final y revisión a 1 fps", "minutos": 15 },
+      { "id": "sonido", "nombre": "Sonido", "minutos": 10 },
+      { "id": "portada", "nombre": "Portada con Codex", "minutos": 15 },
+      { "id": "programar", "nombre": "Programar en 6 redes", "minutos": 30 }
     ]
   }
 }

@@ -667,3 +667,10 @@ button.chart-legend-link:hover {border-color:var(--segment-color)}
 .vid-estimate .big small,.vid-spend .big small {display:inline;font-size:1rem}
 .vid-pick button[aria-pressed=true] {border-color:var(--accent);color:var(--accent)}
 .vid-pick button {text-align:left;min-height:44px}
+.vid-now {display:block;color:var(--text);font-size:.9rem}
+.vid-now b {color:var(--accent)}
+.vid-left {color:var(--muted)}
+.vid-timeline {list-style:none;padding:0;margin:8px 0 0;display:grid;gap:0;max-height:340px;overflow:auto}
+.vid-timeline li {display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 12px;padding:9px 0;border-bottom:1px solid var(--border)}
+.vid-cambios textarea {display:block;width:100%;margin:6px 0 10px;padding:10px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;font:inherit}
+@media (max-width:480px){.vid-timeline li {grid-template-columns:minmax(0,1fr)}}

@@ -1328,6 +1328,25 @@ const videoKey=t=>t.updated_at+'|'+(t.closed_at??'');
 const videoDetail=t=>{ const c=videoDetails.get(t.id); return c && c.key===videoKey(t) && c.task ? c.task : null; };
 const videoEvents=t=>videoDetail(t)?.eventos ?? null;
 const mins=n=>n==null?'sin dato':n+' min';
+const videoNow=()=>DEMO && data.ahora ? Date.parse(data.ahora) : Date.now();
+const videoPieza=t=>(t.evidencia?.trabajo ?? t.trabajo)?.pieza || '';
+const videoDrafts=new Map();
+const videoDoneEvents=()=>videoTasks().filter(V.terminado).map(videoEvents).filter(Boolean);
+// Minutos que faltan, con la mediana de los vídeos terminados (≥ 2) o los `minutos` del catálogo; null mientras no llegan los eventos.
+function videoLeft(t) {
+  const ev=videoEvents(t), def=videoDef();
+  if(!ev || !def || V.terminado(t)) return null;
+  return V.minutosRestantes(def,ev,videoDoneEvents(),videoNow());
+}
+const videoLeftText=n=>n==null?'':n<=0?'Casi listo':'≈ '+(n>=90?Math.round(n/6)/10+' h':n+' min')+' restantes';
+const videoConsumption=t=>t.consumo ?? videoDetail(t)?.consumo ?? (data.consumo?.por_tarea ?? []).filter(r=>r.task_id===t.id);
+const videoUsageText=c=>{
+  const q=qty(c.cantidad);
+  if(c.proveedor==='elevenlabs') return `ElevenLabs · ${q} créditos`;
+  if(c.proveedor==='gemini') return `Gemini · ${q} ${c.unidad==='imagenes'?(c.cantidad===1?'imagen':'imágenes'):(c.cantidad===1?'vídeo':'vídeos')}`;
+  if(c.proveedor==='anthropic') return `Claude · USD ${qty(c.usd??c.cantidad,{maximumFractionDigits:2})}`;
+  return `${c.proveedor} · ${q} ${c.unidad}`;
+};
 // El resumen no trae los eventos: se piden por tarea (una vez por cambio) y se repinta al llegar.
 // Vista «Conteo» (F5): reportes de la tabla y de «¿Contó mal?» por ejercicio y vista, últimos casos y tomas guiadas.
 let conteo=null, conteoFetching=false;
@@ -1399,8 +1418,9 @@ function videoStudio() {
     <p><b>ElevenLabs${cr?` · ${esc(cr.restantes.toLocaleString('es-MX'))} créditos`:''}</b><br><small>${cr?`Caben ${esc(cr.videos)} vídeos a ~${V.CREDITOS_POR_VIDEO} créditos cada uno`:'Sin dato del saldo todavía'}</small></p>
     <button class="primary" data-op="video">Generar vídeo ${icon('flecha')}</button>`,'vid-estimate');
   const cards=open.map(t=>{
-    const p=V.progresoRapido(def,t.paso), wait=V.esperaRevision(t.paso);
-    return `<button class="vid-card" data-video-pick="${esc(t.id)}"><small>${esc(t.trabajo?.pieza||'vídeo 3d')}</small><b>${esc(cleanTitle(t.titulo))}</b>${wait?chip('Esperando tu revisión del '+(t.paso.paso==='guion'?'guion':'borrador'),'warn'):`<span class="accent">${esc(p.actual?.nombre||'Sin pasos todavía')}</span><span class="api-bar"><i style="--width:${p.pct}%"></i><small>${p.pct} %</small></span>`}</button>`;
+    const p=V.progresoRapido(def,t.paso), wait=V.esperaRevision(t.paso), now=V.ahora(t.paso), left=videoLeft(t);
+    const stuck=videoEvents(t) && V.actividad(def,videoEvents(t),videoNow())[0]?.atascado;
+    return `<button class="vid-card" data-video-pick="${esc(t.id)}"><small>${esc(t.trabajo?.pieza||'vídeo 3d')}</small><b>${esc(cleanTitle(t.titulo))}</b>${wait?chip('Esperando tu revisión del borrador','warn'):`<span class="accent">${esc(p.actual?.nombre||'Sin pasos todavía')}</span><span class="api-bar"><i style="--width:${p.pct}%"></i><small>${p.pct} %</small></span>`}${now?`<span class="vid-now"><b>Ahora:</b> ${esc(now)}</span>`:''}${left==null?'':`<small class="vid-left">${esc(videoLeftText(left))}</small>`}${stuck?chip('Atascado: lleva más del doble de lo esperado','bad'):''}</button>`;
   }).join('');
   return `<div class="vid-top">${form}${estimate}</div><h2 class="vid-h">En marcha <small>${open.length}</small></h2>${open.length?`<div class="vid-cards">${cards}</div>`:'<p class="module">No hay vídeos en marcha. Pide uno arriba.</p>'}`;
 }
@@ -1415,12 +1435,22 @@ function fichaVideo(task,events) {
     return `<li class="vid-step ${stepTones[st]}"><span>${esc(s.nombre)}</span><i style="--width:${x?.min!=null?Math.max(4,100*x.min/max):st==='hecho'?4:0}%"></i><b>${x?.min!=null?esc(x.min)+' min':esc(stepNames[st])}</b>${x?.nota?`<small>${esc(x.nota)}</small>`:''}</li>`;
   }).join('');
   const gates=events?V.compuertas(events):null;
+  const left=events&&!V.terminado(task)?V.minutosRestantes(def,events,videoDoneEvents(),videoNow()):null, now=V.ahora(task.paso);
+  const act=events?V.actividad(def,events,videoNow()):[];
+  const tone=e=>stepTones[Object.hasOwn(stepNames,e)?e:'pendiente'];
+  const timeline=events?(act.length?`<ol class="vid-timeline">${act.map(a=>`<li><small>${esc(stamp(a.at))}</small><span><b>${esc(a.nombre)}</b> ${chip(stepNames[a.estado]??a.estado,tone(a.estado))}${a.atascado?' '+chip('Atascado','bad'):''}${a.nota?`<br><small>${esc(a.nota)}</small>`:''}</span></li>`).join('')}</ol>`:'<p>Aún no hay actividad.</p>'):'<p>Cargando…</p>';
+  const spent=V.consumoVideo(videoConsumption(task));
+  const spentBody=spent.length?`<ul class="fin-list">${spent.map(c=>`<li>${esc(videoUsageText(c))}</li>`).join('')}</ul>`:'<p>Sin consumo registrado todavía.</p>';
+  const pieza=videoPieza(task);
+  const changes=V.terminado(task)&&pieza?`<section class="module vid-cambios"><h3>Pedir cambios${info('videos.cambios')}</h3><label for="vid-cambios-${esc(task.id)}">¿Qué cambiamos de este vídeo?</label><textarea id="vid-cambios-${esc(task.id)}" data-cambios="${esc(task.id)}" rows="3" maxlength="1500" placeholder="Por ejemplo: sube el contraste del rótulo de la escena 3…">\n${esc(videoDrafts.get(task.id)??'')}</textarea><div class="actions"><button class="primary" data-op="cambios" data-id="${esc(task.id)}">Pedir cambios ${icon('flecha')}</button></div></section>`:'';
   const gateBody=gates?`<div class="actions vid-gates">${gates.items.map(g=>chip((g.ok?'✓ ':'× ')+g.nombre,g.ok?'ok':'bad')).join('')}</div>${gates.items.filter(g=>!g.ok&&g.nota).map(g=>`<p>${esc(g.nota)}</p>`).join('')}`:`<p>${events?'Aún no corren.':'Cargando…'}</p>`;
   const wait=V.esperaRevision(task.paso);
-  const review=wait?`<section class="module vid-review"><h3>Te toca revisar el ${task.paso.paso==='guion'?'guion':'borrador'}</h3><p>${esc(task.paso.nota||'La fábrica espera tu revisión para seguir.')}</p><div class="actions">${go('decisiones','Ir a Decidir')}</div></section>`:'';
-  return `<div class="vid-ficha"><section class="module vid-phase">${videoRing(p.pct)}<div><small>Fase actual${info('videos.fase')}</small><h3>${esc(p.actual?.nombre||(p.hechos===p.total?'Terminado':'Sin pasos todavía'))}</h3><small>${p.hechos} de ${p.total} pasos hechos</small></div></section>${review}
+  const review=wait?`<section class="module vid-review"><h3>Te toca revisar el borrador</h3><p>${esc(task.paso.nota||'La fábrica espera tu revisión para seguir.')}</p><div class="actions">${go('decisiones','Ir a Decidir')}</div></section>`:'';
+  return `<div class="vid-ficha"><section class="module vid-phase">${videoRing(p.pct)}<div><small>Fase actual${info('videos.fase')}</small><h3>${esc(p.actual?.nombre||(p.hechos===p.total?'Terminado':'Sin pasos todavía'))}</h3><small>${p.hechos} de ${p.total} pasos hechos${left==null?'':' · '+esc(videoLeftText(left))}</small>${now?`<p class="vid-now"><b>Ahora:</b> ${esc(now)}</p>`:''}</div></section>${review}
     <section class="module"><h3>Pasos${info('videos.pasos')}</h3><ol class="vid-steps">${rows}</ol></section>
-    <section class="module"><h3>Compuertas automáticas${info('videos.compuertas')} ${gates?`<small>${gates.ok} / ${gates.total}</small>`:''}</h3>${gateBody}</section></div>`;
+    <section class="module"><h3>Compuertas automáticas${info('videos.compuertas')} ${gates?`<small>${gates.ok} / ${gates.total}</small>`:''}</h3>${gateBody}</section>
+    <section class="module"><h3>Actividad${info('videos.actividad')}</h3>${timeline}</section>
+    <section class="module"><h3>Consumo de este vídeo${info('videos.consumo')}</h3>${spentBody}</section>${changes}</div>`;
 }
 function videoFichaTab() {
   const list=videoTasks();
@@ -1724,6 +1754,7 @@ document.addEventListener('input',e=>{
   if(e.target.id==='instruction') $('#instruction-count').textContent=e.target.value.length+'/2000';
   if(e.target.id==='respuesta-doc') responseCount();
   if(e.target.id==='vid-idea') videoForm.idea=e.target.value;
+  if(e.target.dataset?.cambios) videoDrafts.set(e.target.dataset.cambios,e.target.value);
   if(e.target.id==='consulta') $('#resultados').innerHTML=searchResults(e.target.value);
 });
 function draw() {
@@ -2031,6 +2062,13 @@ document.addEventListener('click',async e=>{
       args={titulo:V.pedido({idea,formato:'edades-3d',pieza:videoForm.ejercicio,revisarGuion:videoForm.guion,revisarBorrador:videoForm.borrador}),trabajo:{tipo:V.TIPO,pieza:videoForm.ejercicio}};
       break;
     }
+    case 'cambios': {
+      const t=data.tareas.find(x=>x.id===id), pieza=t&&videoPieza(t), texto=(videoDrafts.get(id)??'').trim();
+      if(!pieza) return notice('No encuentro el vídeo.');
+      if(texto.length<5) { document.querySelector(`[data-cambios="${id}"]`)?.focus(); return notice('Escribe qué quieres cambiar del vídeo.'); }
+      args={titulo:V.pedidoCambios({pieza,texto,origen:cleanTitle(t.titulo)}),trabajo:{tipo:V.TIPO,pieza}};
+      break;
+    }
     case 'nueva': {
       const titulo=$('#nueva').value.trim();
       if (titulo.length<3) return notice('Escribe qué quieres cambiar.');
@@ -2069,7 +2107,7 @@ document.addEventListener('click',async e=>{
     } else if(demoFinanceReply) demoFinanceDocument={...args,respondido:new Date().toISOString()};
     else if(DEMO) demoSessionOp(op,args,sessionId);
     else {
-      const {error}=await sb.rpc('panel',{p_op:op==='nueva'||op==='video'?'proponer':op==='auto'?'ajuste_fabrica_auto':op,p_args:args});
+      const {error}=await sb.rpc('panel',{p_op:op==='nueva'||op==='video'||op==='cambios'?'proponer':op==='auto'?'ajuste_fabrica_auto':op,p_args:args});
       if (error) throw Error(error.message);
     }
     if(sessionId) {
@@ -2105,11 +2143,12 @@ document.addEventListener('click',async e=>{
     if(!keepPerson) closeDetail();
     if(op==='mover') await travel(id,a);
     if(op==='video') videoForm.idea='';
+    if(op==='cambios') videoDrafts.delete(id);
     if(op==='nueva' && $('#nueva')?.value.trim()===args.titulo) { $('#nueva').value=''; if($('#tipo-trabajo')) { $('#tipo-trabajo').value=''; $('#campo-ejercicio').hidden=true; } }
     if(op==='decidir' && document.getElementById('c-'+id)?.value===args.comentario) document.getElementById('c-'+id).value='';
     await load();
     if(keepPerson && drawer.open && b.isConnected) await openDetail('person',id);
-    notice(demoDecision?'Decisión actualizada en la demostración.':op==='auto'?(args.activa?'Trabajos automáticos encendidos.':'Trabajos automáticos apagados.'):op==='video'?'Vídeo pedido: sale en «En marcha» cuando la fábrica lo toma.':op==='ejecutar'?'Pedido enviado. La PC arranca la sesión en uno o dos minutos.':'Cambio guardado.');
+    notice(demoDecision?'Decisión actualizada en la demostración.':op==='auto'?(args.activa?'Trabajos automáticos encendidos.':'Trabajos automáticos apagados.'):op==='video'?'Vídeo pedido: sale en «En marcha» cuando la fábrica lo toma.':op==='cambios'?'Cambios pedidos: sale en «En marcha» cuando la fábrica los toma.':op==='ejecutar'?'Pedido enviado. La PC arranca la sesión en uno o dos minutos.':'Cambio guardado.');
   } catch (error) { notice(error.message); }
   finally { busy=false; b.disabled=false; }
 });

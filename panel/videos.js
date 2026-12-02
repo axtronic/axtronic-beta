@@ -91,11 +91,86 @@ export function creditos(saldos) {
     pct: limite ? Math.max(0, Math.min(100, (100 * Number(e.saldo)) / Number(limite))) : null };
 }
 
-/** Un paso que espera la revisión del dueño: guion o borrador. */
-export const esperaRevision = (paso) => paso?.estado === 'esperando' && ['guion', 'borrador'].includes(paso.paso);
+/** Un paso que espera al dueño: con el catálogo actual solo el borrador (el guion ya no espera). */
+export const esperaRevision = (paso) => paso?.estado === 'esperando' && paso.paso === 'borrador';
+
+/** «Ahora: …»: la nota del paso en curso o en espera, tal como la manda la sesión con `trabajo.mjs paso … "<nota>"`; null si no hay. */
+export const ahora = (paso) => (['en_curso', 'esperando'].includes(paso?.estado) && typeof paso.nota === 'string' && paso.nota.trim() ? paso.nota.trim() : null);
+
+const FACTOR_ATASCO = 2;
+
+/**
+ * Línea de tiempo de los eventos `paso`, la más reciente arriba. El último paso en curso (el último evento de todos)
+ * está `atascado` si lleva en curso más de 2× sus `minutos` del catálogo (sin `minutos` o con 0 nunca se marca).
+ */
+export function actividad(def, eventos, ahoraMs = Date.now()) {
+  const lista = pasosDe(eventos);
+  const nombre = new Map(def.pasos.map((p) => [p.id, p]));
+  const out = lista.map((e) => ({ at: e.at, paso: e.detalle.paso, nombre: nombre.get(e.detalle.paso)?.nombre ?? e.detalle.paso, estado: e.detalle.estado,
+    nota: typeof e.detalle.nota === 'string' ? e.detalle.nota : '', atascado: false }));
+  const ult = lista.at(-1);
+  if (ult?.detalle.estado === 'en_curso') {
+    const esperado = nombre.get(ult.detalle.paso)?.minutos;
+    let inicio = Date.parse(ult.at);
+    for (let i = lista.length - 2; i >= 0 && lista[i].detalle.paso === ult.detalle.paso && lista[i].detalle.estado === 'en_curso'; i--) inicio = Date.parse(lista[i].at);
+    if (esperado > 0 && (ahoraMs - inicio) / MIN > FACTOR_ATASCO * esperado) out[out.length - 1].atascado = true;
+  }
+  return out.reverse();
+}
+
+/** Minutos esperados por paso: mediana real de los vídeos terminados (≥ 2 con dato) o, si no, `minutos` del catálogo. */
+export function esperados(def, historial = []) {
+  const reales = historial.map((ev) => duraciones(ev));
+  return new Map(def.pasos.map((p) => {
+    const v = reales.map((d) => d.get(p.id)).filter((x) => x?.estado === 'hecho' && x.min != null).map((x) => x.min);
+    return [p.id, v.length >= 2 ? mediana(v) : (p.minutos ?? 0)];
+  }));
+}
+
+/** Minutos que faltan: lo esperado de cada paso no hecho, menos lo ya transcurrido del paso en curso. */
+export function minutosRestantes(def, eventos, historial = [], ahoraMs = Date.now()) {
+  const esp = esperados(def, historial), d = duraciones(eventos), lista = pasosDe(eventos), ult = lista.at(-1);
+  let total = 0;
+  for (const p of def.pasos) {
+    if (d.get(p.id)?.estado === 'hecho') continue;
+    let falta = esp.get(p.id) ?? 0;
+    if (ult?.detalle.estado === 'en_curso' && ult.detalle.paso === p.id) {
+      let inicio = Date.parse(ult.at);
+      for (let i = lista.length - 2; i >= 0 && lista[i].detalle.paso === p.id && lista[i].detalle.estado === 'en_curso'; i--) inicio = Date.parse(lista[i].at);
+      falta = Math.max(0, falta - (ahoraMs - inicio) / MIN);
+    }
+    total += falta;
+  }
+  return Math.round(total);
+}
+
+/** Consumo de una tarea por servicio, de las filas `consumo` (detalle) o de consumo.por_tarea; suma por proveedor y unidad. */
+export function consumoVideo(filas) {
+  const m = new Map();
+  for (const r of filas ?? []) {
+    if (!r?.proveedor || r.cantidad == null) continue;
+    const k = `${r.proveedor}|${r.unidad}`;
+    const x = m.get(k) ?? { proveedor: r.proveedor, unidad: r.unidad, cantidad: 0, usd: null };
+    x.cantidad += Number(r.cantidad);
+    if (r.usd != null) x.usd = (x.usd ?? 0) + Number(r.usd);
+    m.set(k, x);
+  }
+  return [...m.values()];
+}
+
+/** Tarea nueva «Cambios: <pieza>» sobre un vídeo terminado: la primera línea es el título; el resto, la descripción. */
+export function pedidoCambios({ pieza, texto, origen }) {
+  const t = String(texto).trim();
+  return `Cambios: ${pieza}
+
+${t}
+
+${origen ? `Vídeo origen: ${origen}
+` : ''}Cambios mínimos sobre el vídeo terminado; ver sección Feedback de la skill producir-video-3d-personaje.`;
+}
 
 /** Texto de la tarea que se envía a la fábrica: la idea es la primera línea (título) y el resto, la descripción. */
-export function pedido({ idea, formato, ejercicio, revisarGuion, revisarBorrador }) {
+export function pedido({ idea, formato, pieza, revisarGuion, revisarBorrador }) {
   const si = (v) => (v ? 'sí' : 'no');
-  return `${String(idea).replace(/\s+/g, ' ').trim()}\n\nFormato: ${formato}\nEjercicio: ${ejercicio}\nRevisar el guion antes del vídeo: ${si(revisarGuion)}\nRevisar el borrador antes del render final: ${si(revisarBorrador)}`;
+  return `${String(idea).replace(/\s+/g, ' ').trim()}\n\nFormato: ${formato}\nPieza: ${pieza}\nRevisar el guion antes del vídeo: ${si(revisarGuion)}\nRevisar el borrador antes del render final: ${si(revisarBorrador)}`;
 }

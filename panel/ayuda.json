@@ -127,7 +127,7 @@
   },
   "videos.estimacion": {
     "que": "Cuánto tarda un vídeo desde la idea hasta quedar programado.",
-    "calculo": "Mediana de los vídeos terminados: del primer al último evento de cada tarea. Sin vídeos terminados dice «Sin datos».",
+    "calculo": "Mediana de los vídeos terminados: del primer al último evento de cada tarea. Los minutos que faltan de un vídeo en marcha usan la mediana real de cada paso si hay 2 o más vídeos terminados; si no, los minutos del catálogo.",
     "fuente": "Eventos de las tareas video-3d en el registro de la fábrica.",
     "hacer": "Úsala para decidir si cabe otro vídeo hoy; con pocos vídeos es solo una referencia."
   },
@@ -139,12 +139,12 @@
   },
   "videos.fase": {
     "que": "El paso del vídeo que la fábrica está haciendo ahora.",
-    "calculo": "El primer paso del catálogo que aún no está hecho; el anillo cuenta los pasos hechos sobre el total.",
+    "calculo": "El primer paso del catálogo que aún no está hecho; el anillo cuenta los pasos hechos sobre el total. «Ahora» es la nota que la sesión dejó en ese paso y «≈ N min restantes» suma lo que falta de cada paso.",
     "fuente": "Eventos «paso» de la tarea.",
-    "hacer": "Si es un paso tuyo (guion o borrador), el vídeo espera: ve a Decidir."
+    "hacer": "Si es un paso tuyo (el borrador), el vídeo espera: ve a Decidir. Si dice «Atascado», el paso lleva más del doble de su tiempo esperado."
   },
   "videos.pasos": {
-    "que": "Los diez pasos del vídeo y cuánto tardó cada uno.",
+    "que": "Los doce pasos del vídeo y cuánto tardó cada uno.",
     "calculo": "Tiempo entre los eventos «paso» del mismo paso; si tiene uno solo, desde el evento anterior. Un paso sin cerrar no tiene duración.",
     "fuente": "Eventos «paso» de la tarea y catálogo trabajos.json.",
     "hacer": "Busca el paso más largo: ahí está lo que conviene acortar."
@@ -178,5 +178,23 @@
     "calculo": "Mediana del tiempo de reloj de los vídeos terminados; la marca amarilla es la meta.",
     "fuente": "Eventos de las tareas video-3d terminadas.",
     "hacer": "Por encima de la meta, mira en la ficha qué paso tarda más."
+  },
+  "videos.actividad": {
+    "que": "La línea de tiempo de lo que la sesión fue haciendo en este vídeo, lo más reciente arriba.",
+    "calculo": "Cada evento «paso» con su hora, paso, estado y nota. Un paso en curso se marca «Atascado» si lleva más del doble de los minutos esperados que trae el catálogo.",
+    "fuente": "Eventos «paso» de la tarea (los manda la sesión con trabajo.mjs paso).",
+    "hacer": "Si algo está atascado, revisa la nota y relanza la tarea desde Tareas."
+  },
+  "videos.consumo": {
+    "que": "Lo que gastó este vídeo en cada servicio.",
+    "calculo": "Suma de los eventos «consumo» de la tarea: vídeos o imágenes de Gemini, créditos de ElevenLabs (1 carácter = 1 crédito) y USD de Claude por API.",
+    "fuente": "Eventos «consumo» de la fábrica; solo cuenta lo que la sesión reportó.",
+    "hacer": "Si falta un servicio, la sesión no reportó su consumo: pídelo en la tarea."
+  },
+  "videos.cambios": {
+    "que": "Pide ajustes a un vídeo que ya terminó.",
+    "calculo": "Crea una tarea nueva «Cambios: pieza» del mismo tipo, con tu texto y la indicación de hacer solo cambios mínimos sobre el vídeo terminado.",
+    "fuente": "El mismo camino que «Pedir algo nuevo».",
+    "hacer": "Sé concreto: escena, texto o sonido que cambia. La fábrica la toma como cualquier tarea."
   }
 }
