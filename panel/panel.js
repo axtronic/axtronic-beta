@@ -6,11 +6,12 @@ const DEMO = new URLSearchParams(location.search).has('demo');
 const V = await import('./videos.js' + new URL(import.meta.url).search);
 const $ = selector => document.querySelector(selector);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
-const views = { hoy:'Hoy', decisiones:'Decidir', fabrica:'Fábrica', flujos:'Flujos', sesiones:'Sesiones', equipo:'Equipo', acceso:'Acceso', redes:'Redes', videos:'Vídeos', bugs:'Bugs', versiones:'Versiones', tienda:'Tienda', finanzas:'Finanzas', apis:'APIs', tareas:'Tareas' };
+const views = { hoy:'Hoy', decisiones:'Decidir', fabrica:'Fábrica', flujos:'Flujos', sesiones:'Sesiones', equipo:'Equipo', acceso:'Acceso', redes:'Redes', videos:'Vídeos', bugs:'Bugs', conteo:'Conteo', versiones:'Versiones', tienda:'Tienda', finanzas:'Finanzas', apis:'APIs', tareas:'Tareas' };
 const primaryViews = ['hoy','decisiones','fabrica','flujos','sesiones'];
 const moreViews = Object.keys(views).filter(key=>!primaryViews.includes(key));
 const paths = {
   finanzas:'M3 5h18v14H3z M3 9h18 M7 15h4',
+  conteo:'M4 20V10 M10 20V4 M16 20v-7 M22 20H2',
   tareas:'M12 3a9 9 0 1 0 .01 0z M12 7v5l3 2',
   apis:'M8 4H5v16h3 M16 4h3v16h-3 M10 9l-2 3 2 3 M14 9l2 3-2 3',
   sesiones:'M2 12h5l3-8 4 16 3-8h5',
@@ -469,7 +470,7 @@ function jobLadder(trabajo,events) {
   }).join('');
   // Un paso fuera del catálogo (p. ej. «sesion», del lanzador) se muestra como nota del trabajo.
   const extra=[...last].filter(([id])=>!def.pasos.some(p=>p.id===id)).map(([id,d])=>`<p class="note">${esc(id)} · ${esc(d.estado)}${d.nota?' · '+esc(d.nota):''}</p>`).join('');
-  return `<h3>Pasos · ${esc(def.nombre)}${trabajo.ejercicio?' · '+esc(trabajo.ejercicio):''}${trabajo.rutina?' · '+esc(trabajo.rutina):''}</h3><ol class="ladder">${rows}</ol>${extra}`;
+  return `<h3>Pasos · ${esc(def.nombre)}${trabajo.ejercicio?' · '+esc(trabajo.ejercicio):''}${trabajo.pieza?' · '+esc(trabajo.pieza):''}${trabajo.rutina?' · '+esc(trabajo.rutina):''}</h3><ol class="ladder">${rows}</ol>${extra}`;
 }
 const qty=(n,o)=>n==null?'sin dato':Number(n).toLocaleString('es-MX',o);
 const usage=r=>r.cantidad==null?'sin dato':r.unidad==='usd'?'USD '+qty(r.cantidad,{maximumFractionDigits:4}):`${qty(r.cantidad)} ${r.unidad}${r.usd==null?'':' · USD '+qty(r.usd,{maximumFractionDigits:4})}`;
@@ -1328,6 +1329,31 @@ const videoDetail=t=>{ const c=videoDetails.get(t.id); return c && c.key===video
 const videoEvents=t=>videoDetail(t)?.eventos ?? null;
 const mins=n=>n==null?'sin dato':n+' min';
 // El resumen no trae los eventos: se piden por tarea (una vez por cambio) y se repinta al llegar.
+// Vista «Conteo» (F5): reportes de la tabla y de «¿Contó mal?» por ejercicio y vista, últimos casos y tomas guiadas.
+let conteo=null, conteoFetching=false;
+async function loadConteo() {
+  if(conteoFetching) return;
+  conteoFetching=true;
+  try {
+    if(DEMO) conteo=data.conteo_demo ?? {ejercicios:[],casos:[],tomas:[]};
+    else {
+      const result=await sb.rpc('panel_conteo');
+      if(result.error) throw Error(result.error.message);
+      conteo=result.data;
+    }
+  } catch(e) { conteo={error:String(e.message ?? e)}; }
+  conteoFetching=false;
+  if(view==='conteo') draw();
+}
+function conteoView() {
+  if(conteo===null) { void loadConteo(); return '<p class="module">Cargando el conteo…</p>'; }
+  if(conteo.error) return `<p class="module">No se pudo leer el conteo: ${esc(conteo.error)}</p>`;
+  const rows=(conteo.ejercicios ?? []).map(e=>`<tr><td>${esc(e.ejercicio)}</td><td>${esc(e.vista)}</td><td>${e.reportes}</td><td>${e.de_menos}</td><td>${e.de_mas}</td><td>${e.de_tabla}</td><td>${esc(e.error_medio)}</td><td>${e.personas}</td></tr>`).join('');
+  const casos=(conteo.casos ?? []).slice(0,20).map(c=>`<li><strong>${esc(c.ejercicio)}</strong> (${esc(c.vista)}) · contó ${c.contadas}, eran ${c.reales} · ${c.origen==='table'?'tabla':'calificación'}${c.detalle?.sets?` · series ${esc((c.detalle.counted ?? []).join('/'))} → ${esc(c.detalle.sets.join('/'))}`:''}${c.comentario?` · «${esc(c.comentario)}»`:''}</li>`).join('');
+  const tomas=(conteo.tomas ?? []).map(x=>`<li>${esc(x.ejercicio)}: ${x.tomas}</li>`).join('');
+  return `<article class="module"><h2>Errores de conteo por ejercicio</h2>${rows?`<table><thead><tr><th>Ejercicio</th><th>Vista</th><th>Reportes</th><th>De menos</th><th>De más</th><th>De la tabla</th><th>Error medio</th><th>Personas</th></tr></thead><tbody>${rows}</tbody></table>`:'<p>Aún no hay reportes.</p>'}<p><small>Cada fila es un problema abierto; también sale en Bugs, desde donde se propone la tarea.</small></p></article>`
+    +`<div class="grid"><article class="module"><h2>Últimos casos</h2>${casos?`<ul>${casos}</ul>`:'<p>Sin casos.</p>'}</article><article class="module"><h2>Tomas guiadas</h2>${tomas?`<ul>${tomas}</ul>`:'<p>Aún no hay tomas subidas.</p>'}<p><small>Solo puntos del cuerpo, con consentimiento; se borran a los 90 días.</small></p></article></div>`;
+}
 async function loadVideoDetails() {
   const todo=videoTasks().filter(t=>videoDetails.get(t.id)?.key!==videoKey(t) && !videoFetching.has(t.id));
   if(!todo.length) return;
@@ -1374,7 +1400,7 @@ function videoStudio() {
     <button class="primary" data-op="video">Generar vídeo ${icon('flecha')}</button>`,'vid-estimate');
   const cards=open.map(t=>{
     const p=V.progresoRapido(def,t.paso), wait=V.esperaRevision(t.paso);
-    return `<button class="vid-card" data-video-pick="${esc(t.id)}"><small>${esc(t.trabajo?.ejercicio||'vídeo 3d')}</small><b>${esc(cleanTitle(t.titulo))}</b>${wait?chip('Esperando tu revisión del '+(t.paso.paso==='guion'?'guion':'borrador'),'warn'):`<span class="accent">${esc(p.actual?.nombre||'Sin pasos todavía')}</span><span class="api-bar"><i style="--width:${p.pct}%"></i><small>${p.pct} %</small></span>`}</button>`;
+    return `<button class="vid-card" data-video-pick="${esc(t.id)}"><small>${esc(t.trabajo?.pieza||'vídeo 3d')}</small><b>${esc(cleanTitle(t.titulo))}</b>${wait?chip('Esperando tu revisión del '+(t.paso.paso==='guion'?'guion':'borrador'),'warn'):`<span class="accent">${esc(p.actual?.nombre||'Sin pasos todavía')}</span><span class="api-bar"><i style="--width:${p.pct}%"></i><small>${p.pct} %</small></span>`}</button>`;
   }).join('');
   return `<div class="vid-top">${form}${estimate}</div><h2 class="vid-h">En marcha <small>${open.length}</small></h2>${open.length?`<div class="vid-cards">${cards}</div>`:'<p class="module">No hay vídeos en marcha. Pide uno arriba.</p>'}`;
 }
@@ -1401,7 +1427,7 @@ function videoFichaTab() {
   const t=list.find(x=>x.id===videoSel) ?? list.find(x=>!V.terminado(x)) ?? list[0];
   if(!t) return '<p class="module">Todavía no hay vídeos. Pide el primero en Estudio.</p>';
   const ev=videoEvents(t);
-  return `<div class="vid-head"><div><h2>${esc(cleanTitle(t.titulo))}</h2><small>${esc(t.trabajo?.ejercicio||'')} · ${esc(t.estado)}</small></div><button data-video-tab="estudio">← Volver al estudio</button></div>${list.length>1?`<div class="actions vid-pick" role="group" aria-label="Elegir vídeo">${list.map(x=>`<button data-video-pick="${esc(x.id)}" aria-pressed="${x.id===t.id}">${esc(cleanTitle(x.titulo))}</button>`).join('')}</div>`:''}${fichaVideo(t,ev)}<div class="actions">${detailButton('task',t.id,'Abrir la tarea y su historial','')}</div>`;
+  return `<div class="vid-head"><div><h2>${esc(cleanTitle(t.titulo))}</h2><small>${esc(t.trabajo?.pieza||'')} · ${esc(t.estado)}</small></div><button data-video-tab="estudio">← Volver al estudio</button></div>${list.length>1?`<div class="actions vid-pick" role="group" aria-label="Elegir vídeo">${list.map(x=>`<button data-video-pick="${esc(x.id)}" aria-pressed="${x.id===t.id}">${esc(cleanTitle(x.titulo))}</button>`).join('')}</div>`:''}${fichaVideo(t,ev)}<div class="actions">${detailButton('task',t.id,'Abrir la tarea y su historial','')}</div>`;
 }
 function videoSpend() {
   const cr=V.creditos(apiSaldos()), done=videoDoneMinutes(), med=V.mediana(done.map(x=>x.min));
@@ -1702,7 +1728,7 @@ document.addEventListener('input',e=>{
 });
 function draw() {
   const render = {hoy:()=>'<div class="hoy-top">'+attention()+pulse()+'</div>'+todayList()+kpis()+'<div class="grid">'+activity()+sessionSummary()+todayFlows()+funnel()+stuckCard()+storePath()+recommendations()+plant(true)+'</div>',
-    finanzas:finances,apis:apisView,videos:videosView,tareas:tasksView,equipo:teamView,sesiones:sessionsView,decisiones:decisions,acceso:accessView,fabrica:factory,flujos:flowsView,redes:social,versiones:versions,bugs,tienda:()=>'<section class="kpis">'+metricCard('acceso.grupo_miembros','En el grupo de Google','cuentas','Miembros hoy')+metricCard('play.verificadores_inscritos','Verificadores','tienda','Aceptaron en Play')+metricCard('play.instalaciones_28d','Instalaciones','instalacion','Play, últimos 28 días')+metricCard('play.dispositivos_activos','Dispositivos activos','ejercicio','Play, último mes')+'</section><div class="grid">'+storePath()+funnel()+'</div>'};
+    finanzas:finances,conteo:conteoView,apis:apisView,videos:videosView,tareas:tasksView,equipo:teamView,sesiones:sessionsView,decisiones:decisions,acceso:accessView,fabrica:factory,flujos:flowsView,redes:social,versiones:versions,bugs,tienda:()=>'<section class="kpis">'+metricCard('acceso.grupo_miembros','En el grupo de Google','cuentas','Miembros hoy')+metricCard('play.verificadores_inscritos','Verificadores','tienda','Aceptaron en Play')+metricCard('play.instalaciones_28d','Instalaciones','instalacion','Play, últimos 28 días')+metricCard('play.dispositivos_activos','Dispositivos activos','ejercicio','Play, último mes')+'</section><div class="grid">'+storePath()+funnel()+'</div>'};
   hideHelp();
   $('#buscar').hidden=false;
   $('#navegacion').hidden=false;
@@ -2002,7 +2028,7 @@ document.addEventListener('click',async e=>{
       const idea=videoForm.idea.trim();
       if(idea.length<3) { $('#vid-idea')?.focus(); return notice('Escribe la idea del vídeo.'); }
       if(!videoExercises.includes(videoForm.ejercicio)) return notice('Elige un ejercicio de la lista.');
-      args={titulo:V.pedido({idea,formato:'edades-3d',ejercicio:videoForm.ejercicio,revisarGuion:videoForm.guion,revisarBorrador:videoForm.borrador}),trabajo:{tipo:V.TIPO,ejercicio:videoForm.ejercicio}};
+      args={titulo:V.pedido({idea,formato:'edades-3d',pieza:videoForm.ejercicio,revisarGuion:videoForm.guion,revisarBorrador:videoForm.borrador}),trabajo:{tipo:V.TIPO,pieza:videoForm.ejercicio}};
       break;
     }
     case 'nueva': {
@@ -2012,9 +2038,9 @@ document.addEventListener('click',async e=>{
       const tipo=$('#tipo-trabajo')?.value;
       if(tipo) {
         args.trabajo={tipo};
-        // Cada tipo pide un solo parámetro (`ejercicio` o `rutina`): el mismo campo lo recoge.
+        // Cada tipo pide un solo parámetro (`ejercicio`, `rutina` o `pieza`): el mismo campo lo recoge.
         const param=jobOf(tipo)?.params?.[0];
-        if(param==='ejercicio' || param==='rutina') {
+        if(param==='ejercicio' || param==='rutina' || param==='pieza') {
           const ejercicio=$('#ejercicio-trabajo').value.trim();
           if(!/^[a-z0-9-]{2,60}$/.test(ejercicio)) { $('#ejercicio-trabajo').focus(); return notice('Va en minúsculas, números y guiones (2 a 60).'); }
           args.trabajo[param]=ejercicio;
