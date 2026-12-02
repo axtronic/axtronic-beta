@@ -788,6 +788,13 @@ const elapsed=s=>Math.max(0,Date.parse(data.ahora)-Date.parse(s.ultima));
 const lostSignal=s=>s.estado==='trabajando' && (!Number.isFinite(elapsed(s)) || elapsed(s)>30*60000);
 const working=s=>s.estado==='trabajando' && !lostSignal(s);
 const activeSession=s=>working(s) || s.estado==='esperando';
+// La revisión del borrador se contesta a la sesión del trabajo (rama factory/<id>): «Decidir» no la muestra.
+function videoReviewActions(task) {
+  const s=sessions().find(x=>x.rama===`factory/${task.id}` && x.estado==='esperando');
+  if(!s) return go('sesiones','Ir a la sesión');
+  if(sentAnswer(s)) return `<small class="accent">Respuesta enviada · «${esc(sentAnswer(s).texto)}». Con la PC encendida, la sesión la recibe en uno o dos minutos.</small>`;
+  return `<span data-session="${esc(s.id)}"><button class="primary" data-op="ordenar" data-text="Apruebo el borrador: sigue con el render final, el sonido, la portada y las 6 redes.">Apruebo el borrador</button></span>${sessionLink(s.segmento,'Pedir cambios','esperando',s.id)}`;
+}
 function sessionLink(segment,label,filter='',id='') {
   return `<button data-ir="sesiones" data-segment="${esc(segment)}" data-session-state="${esc(filter)}" data-target="${esc(id)}">${esc(label)}</button>`;
 }
@@ -1445,7 +1452,7 @@ function fichaVideo(task,events) {
   const changes=V.terminado(task)&&pieza?`<section class="module vid-cambios"><h3>Pedir cambios${info('videos.cambios')}</h3><label for="vid-cambios-${esc(task.id)}">¿Qué cambiamos de este vídeo?</label><textarea id="vid-cambios-${esc(task.id)}" data-cambios="${esc(task.id)}" rows="3" maxlength="1500" placeholder="Por ejemplo: sube el contraste del rótulo de la escena 3…">\n${esc(videoDrafts.get(task.id)??'')}</textarea><div class="actions"><button class="primary" data-op="cambios" data-id="${esc(task.id)}">Pedir cambios ${icon('flecha')}</button></div></section>`:'';
   const gateBody=gates?`<div class="actions vid-gates">${gates.items.map(g=>chip((g.ok?'✓ ':'× ')+g.nombre,g.ok?'ok':'bad')).join('')}</div>${gates.items.filter(g=>!g.ok&&g.nota).map(g=>`<p>${esc(g.nota)}</p>`).join('')}`:`<p>${events?'Aún no corren.':'Cargando…'}</p>`;
   const wait=V.esperaRevision(task.paso);
-  const review=wait?`<section class="module vid-review"><h3>Te toca revisar el borrador</h3><p>${esc(task.paso.nota||'La fábrica espera tu revisión para seguir.')}</p><div class="actions">${go('decisiones','Ir a Decidir')}</div></section>`:'';
+  const review=wait?`<section class="module vid-review"><h3>Te toca revisar el borrador</h3><p>${esc(task.paso.nota||'La fábrica espera tu revisión para seguir.')}</p><div class="actions">${videoReviewActions(task)}</div></section>`:'';
   return `<div class="vid-ficha"><section class="module vid-phase">${videoRing(p.pct)}<div><small>Fase actual${info('videos.fase')}</small><h3>${esc(p.actual?.nombre||(p.hechos===p.total?'Terminado':'Sin pasos todavía'))}</h3><small>${p.hechos} de ${p.total} pasos hechos${left==null?'':' · '+esc(videoLeftText(left))}</small>${now?`<p class="vid-now"><b>Ahora:</b> ${esc(now)}</p>`:''}</div></section>${review}
     <section class="module"><h3>Pasos${info('videos.pasos')}</h3><ol class="vid-steps">${rows}</ol></section>
     <section class="module"><h3>Compuertas automáticas${info('videos.compuertas')} ${gates?`<small>${gates.ok} / ${gates.total}</small>`:''}</h3>${gateBody}</section>
