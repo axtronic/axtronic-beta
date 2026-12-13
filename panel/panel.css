@@ -674,3 +674,9 @@ button.chart-legend-link:hover {border-color:var(--segment-color)}
 .vid-timeline li {display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 12px;padding:9px 0;border-bottom:1px solid var(--border)}
 .vid-cambios textarea {display:block;width:100%;margin:6px 0 10px;padding:10px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;font:inherit}
 @media (max-width:480px){.vid-timeline li {grid-template-columns:minmax(0,1fr)}}
+/* Vista «Producto» */
+.pr-controls {display:flex;flex-wrap:wrap;gap:8px 16px}
+.pr-controls .flow-tabs {grid-template-columns:repeat(auto-fit,minmax(86px,1fr));flex:1 1 220px}
+.pr-bars {display:flex;align-items:flex-end;gap:2px;height:96px;margin:8px 0 2px}
+.pr-bars i {flex:1 1 0;min-width:2px;height:max(var(--h),2%);background:var(--accent);border-radius:2px 2px 0 0}
+.pr-axis {display:flex;justify-content:space-between;color:var(--muted);font-size:.72rem;margin-bottom:8px}

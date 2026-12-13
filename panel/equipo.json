@@ -27,7 +27,7 @@
       "clave": "diseno", "nombre": "Diseño", "agente": "revisor-ui",
       "hace": "Pantallas, textos, tarjetas e imágenes del teléfono con el estilo de la app.",
       "cerebro": ".claude/rules/ui-i18n.md",
-      "skills": ["agregar-pantalla-ux2", "proponer-diseno-premium", "fotos-de-ejercicio", "construir-hud-desde-referencia"],
+      "skills": ["app-ux", "app-ui", "agregar-pantalla-ux2", "fotos-de-ejercicio", "construir-hud-desde-referencia"],
       "pasos": ["Petición", "Propuesta", "Tu visto bueno", "Implementar", "Verla en teléfono"],
       "te_toca": "Elegir la propuesta y dar el visto bueno visual."
     },
@@ -35,7 +35,7 @@
       "clave": "reloj", "nombre": "Reloj", "agente": "builder",
       "hace": "App de Wear OS: pantallas, enlace con el teléfono, ritmo y batería.",
       "cerebro": ".claude/rules/reloj.md",
-      "skills": ["reloj-disenar-pantalla", "reloj-enlace-telefono", "reloj-operar-por-adb", "reloj-medir-latencia-y-bateria"],
+      "skills": ["reloj-ux", "reloj-ui", "reloj-enlace-telefono", "reloj-operar-por-adb", "reloj-medir-latencia-y-bateria"],
       "pasos": ["Plan de pantallas", "Diseño", "Tu aprobación", "Implementar", "Medir en el reloj"],
       "te_toca": "Aprobar cada pantalla y prestar el reloj para medir."
     },

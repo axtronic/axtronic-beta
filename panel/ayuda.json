@@ -196,5 +196,11 @@
     "calculo": "Crea una tarea nueva «Cambios: pieza» del mismo tipo, con tu texto y la indicación de hacer solo cambios mínimos sobre el vídeo terminado.",
     "fuente": "El mismo camino que «Pedir algo nuevo».",
     "hacer": "Sé concreto: escena, texto o sonido que cambia. La fábrica la toma como cualquier tarea."
+  },
+  "producto.resumen": {
+    "que": "Cuánta gente usa la app cada día y cuántos minutos entrena.",
+    "calculo": "Cuenta instalaciones distintas con eventos ese día (hora de Ciudad de México) y suma los minutos activos de cada entrenamiento terminado.",
+    "fuente": "Eventos de analítica de la app, canal elegido; no incluye instalaciones internas.",
+    "hacer": "Compara con la meta de 12 verificadores activos y revisa los días sin barra."
   }
 }

@@ -4,9 +4,10 @@ const CLAVE = 'sb_publishable_ctpCybT7Bxan6aEJhiKjPw_hyapptwg';
 const DEMO = new URLSearchParams(location.search).has('demo');
 // Funciones puras de la vista Vídeos; lleva la misma ?v= que panel.js para no mezclar versiones en caché.
 const V = await import('./videos.js' + new URL(import.meta.url).search);
+const P = await import('./producto.js' + new URL(import.meta.url).search);
 const $ = selector => document.querySelector(selector);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
-const views = { hoy:'Hoy', decisiones:'Decidir', fabrica:'Fábrica', flujos:'Flujos', sesiones:'Sesiones', equipo:'Equipo', acceso:'Acceso', redes:'Redes', videos:'Vídeos', bugs:'Bugs', conteo:'Conteo', versiones:'Versiones', tienda:'Tienda', finanzas:'Finanzas', apis:'APIs', tareas:'Tareas' };
+const views = { hoy:'Hoy', decisiones:'Decidir', fabrica:'Fábrica', flujos:'Flujos', sesiones:'Sesiones', equipo:'Equipo', acceso:'Acceso', redes:'Redes', videos:'Vídeos', bugs:'Bugs', conteo:'Conteo', versiones:'Versiones', tienda:'Tienda', producto:'Producto', finanzas:'Finanzas', apis:'APIs', tareas:'Tareas' };
 const primaryViews = ['hoy','decisiones','fabrica','flujos','sesiones'];
 const moreViews = Object.keys(views).filter(key=>!primaryViews.includes(key));
 const paths = {
@@ -26,6 +27,7 @@ const paths = {
   dispositivo:'M8 6h8v12H8z M9 6l1-4h4l1 4 M9 18l1 4h4l1-4 M12 10v3l2 1',
   salida:'M3 5h18v14H3z M7 12l3 3 7-7',
   bugs:'M7 9h10v7a5 5 0 0 1-10 0z M9 9V7a3 3 0 0 1 6 0v2 M3 10l4 2 M21 10l-4 2 M3 16h4 M17 16h4 M5 21l3-3 M19 21l-3-3',
+  producto:'M4 20V10 M10 20V4 M16 20v-7 M22 20H2',
   tienda:'M5 9h14l1 12H4z M8 10V7a4 4 0 0 1 8 0v3',
   instalacion:'M12 2v13 M7 10l5 5 5-5 M4 16v5h16v-5',
   solicitudes:'M3 5h18v14H3z M3 6l9 7 9-7',
@@ -1324,6 +1326,24 @@ function scheduledCard([key,title,purpose]) {
 function tasksView() {
   return `<div class="apis">${DEMO?'<div>'+chip('Datos de demostración','accent')+'</div>':''}<p class="note">Tareas programadas en la PC: corren solo con la app de Claude abierta</p><div class="grid">${scheduledTasks.map(scheduledCard).join('')}</div></div>`;
 }
+// ---- Vista «Producto»: analítica de uso (RPC panel_producto, solo admins). El dibujo vive en producto.js. ----
+const prodState={dias:28,canal:'play',demo:DEMO,error:null};
+let prodData=null, prodKey='', prodReq=0;
+async function loadProducto() {
+  const key=prodState.dias+prodState.canal;
+  if(key===prodKey) return;
+  prodKey=key; prodData=null; prodState.error=null;
+  const mine=++prodReq;
+  try {
+    if(DEMO) prodData=P.demoProducto(prodState.dias,prodState.canal);
+    else {
+      const {data:d,error}=await sb.rpc('panel_producto',{p_days:prodState.dias,p_canal:prodState.canal});
+      if(error) throw Error(error.message);
+      prodData=d;
+    }
+  } catch(e) { prodState.error=e.message; prodKey=''; }
+  if(mine===prodReq && view==='producto') $('#app').innerHTML=P.productoHtml(prodData,prodState,{esc,panel,chip,ayuda:info('producto.resumen'),stamp});
+}
 // ---- Vista «Vídeos» (tipo de trabajo video-3d). Las cuentas puras están en videos.js; aquí solo se pinta. ----
 const videoExercises=['lagartija','sentadilla','plancha','abdominal','salto'];
 const videoForm={idea:'',ejercicio:'lagartija',guion:true,borrador:true};
@@ -1766,7 +1786,7 @@ document.addEventListener('input',e=>{
 });
 function draw() {
   const render = {hoy:()=>'<div class="hoy-top">'+attention()+pulse()+'</div>'+todayList()+kpis()+'<div class="grid">'+activity()+sessionSummary()+todayFlows()+funnel()+stuckCard()+storePath()+recommendations()+plant(true)+'</div>',
-    finanzas:finances,conteo:conteoView,apis:apisView,videos:videosView,tareas:tasksView,equipo:teamView,sesiones:sessionsView,decisiones:decisions,acceso:accessView,fabrica:factory,flujos:flowsView,redes:social,versiones:versions,bugs,tienda:()=>'<section class="kpis">'+metricCard('acceso.grupo_miembros','En el grupo de Google','cuentas','Miembros hoy')+metricCard('play.verificadores_inscritos','Verificadores','tienda','Aceptaron en Play')+metricCard('play.instalaciones_28d','Instalaciones','instalacion','Play, últimos 28 días')+metricCard('play.dispositivos_activos','Dispositivos activos','ejercicio','Play, último mes')+'</section><div class="grid">'+storePath()+funnel()+'</div>'};
+    finanzas:finances,conteo:conteoView,apis:apisView,videos:videosView,tareas:tasksView,equipo:teamView,sesiones:sessionsView,decisiones:decisions,acceso:accessView,fabrica:factory,flujos:flowsView,redes:social,versiones:versions,bugs,producto:()=>P.productoHtml(prodData,prodState,{esc,panel,chip,ayuda:info('producto.resumen'),stamp}),tienda:()=>'<section class="kpis">'+metricCard('acceso.grupo_miembros','En el grupo de Google','cuentas','Miembros hoy')+metricCard('play.verificadores_inscritos','Verificadores','tienda','Aceptaron en Play')+metricCard('play.instalaciones_28d','Instalaciones','instalacion','Play, últimos 28 días')+metricCard('play.dispositivos_activos','Dispositivos activos','ejercicio','Play, último mes')+'</section><div class="grid">'+storePath()+funnel()+'</div>'};
   hideHelp();
   $('#buscar').hidden=false;
   $('#navegacion').hidden=false;
@@ -1774,6 +1794,7 @@ function draw() {
   $('#titulo').textContent=view==='hoy'?'Vista general':views[view];
   $('#app').innerHTML=render[view]();
   if(view==='videos') loadVideoDetails();
+  if(view==='producto') loadProducto();
   if (!reduced.matches && !document.hidden) {
     const nodes=[...document.querySelectorAll('[data-count]')];
     const start=performance.now();
@@ -1989,6 +2010,12 @@ document.addEventListener('click',async e=>{
   if(b.dataset.videoTab || b.dataset.videoPick) {
     if(b.dataset.videoPick) videoSel=b.dataset.videoPick;
     videoTab=b.dataset.videoTab || 'ficha';
+    refreshView();
+    return;
+  }
+  if(b.dataset.prodDias || b.dataset.prodCanal) {
+    if(b.dataset.prodDias) prodState.dias=Number(b.dataset.prodDias);
+    if(b.dataset.prodCanal) prodState.canal=b.dataset.prodCanal;
     refreshView();
     return;
   }
